@@ -443,3 +443,17 @@ dialog.sheet[open] { animation: pop .18s ease-out both; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
+
+
+/* ---------- gate mobile fix ---------- */
+html, body { max-width: 100%; overflow-x: clip; }
+.gate { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 16px; }
+.gate-card { width: 100%; max-width: 420px; min-width: 0; }
+.gate-body { min-width: 0; }
+.gate-body > *, .gate-body .field, .gate-body input { min-width: 0; max-width: 100%; }
+.gate-body p { overflow-wrap: anywhere; }
+.gate-body .banner, .gate-body .notice, .gate-body [class*="note"] { max-width: 100%; overflow-wrap: anywhere; word-break: break-word; margin-inline: 0; }
+.gate-body .field { min-width: 0; }
+.gate-body p.b { display: block; white-space: normal; max-width: 100%; line-height: 1.6; }
+.gate-body form { min-width: 0; display: grid; gap: 10px; }
+.gate-actions .btn { flex: 1 1 140px; justify-content: center; text-align: center; }
