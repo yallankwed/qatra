@@ -493,3 +493,9 @@ html, body { max-width: 100%; overflow-x: clip; }
   .view { padding: 10px 10px 0; gap: 10px; }
   .bar { padding: 8px 12px; }
 }
+
+@media (max-width: 900px) {
+  .tbl-row > .row-actions { display: flex !important; flex-direction: row; }
+  .tbl-row > [data-label="الجوال"]:has(.muted) { display: none; }
+  .tbl-row > [data-label="تعهدات"] { margin-inline-start: auto; }
+}
