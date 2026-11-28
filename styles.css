@@ -16,7 +16,7 @@ body {
   margin: 0;
   background: var(--sand);
   color: var(--ink);
-  font-family: "Segoe UI", "Tahoma", "Noto Naskh Arabic", system-ui, sans-serif;
+  font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
   font-size: 16px;
   line-height: 1.7;
 }
