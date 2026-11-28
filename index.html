@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>قطرة — توصيل محتاج الدم بأقرب متبرع</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand">
+      <span class="drop" aria-hidden="true"></span>
+      <div>
+        <strong>قطرة</strong>
+        <small>توصيل محتاج الدم بأقرب متبرع</small>
+      </div>
+    </div>
+    <button class="btn primary" id="openForm" type="button">اطلب دم</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <h1>محتاج دم؟ شوف مين محتاج في محافظتك.</h1>
+    <p>كل طلب مكتوب فيه الفصيلة والمستشفى والمحافظة، وجنبه الفصائل اللي تنفع للتبرع. التواصل على واتساب مباشرة.</p>
+  </section>
+
+  <section class="filters" aria-label="فلترة الطلبات">
+    <label>
+      <span>فصيلة الدم</span>
+      <select id="fBlood">
+        <option value="">كل الفصائل</option>
+        <option>O-</option><option>O+</option><option>A-</option><option>A+</option>
+        <option>B-</option><option>B+</option><option>AB-</option><option>AB+</option>
+      </select>
+    </label>
+    <label>
+      <span>المحافظة</span>
+      <select id="fGov"><option value="">كل المحافظات</option></select>
+    </label>
+    <label class="search">
+      <span>دور على مستشفى</span>
+      <input id="fSearch" type="search" placeholder="اسم المستشفى أو المنطقة" />
+    </label>
+    <p class="count" id="count" role="status"></p>
+  </section>
+
+  <section id="list" class="list" aria-live="polite"></section>
+  <p class="empty" id="empty" hidden>مفيش طلبات مطابقة للفلتر ده. جرّب محافظة تانية أو شيل الفلتر.</p>
+</main>
+
+<footer class="foot wrap">
+  <p><strong>نسخة تجريبية.</strong> البيانات هنا وهمية للعرض، والأرقام مش حقيقية. الموقع مش بديل عن بنوك الدم، وأي طلب حقيقي لازم يتأكد قبل النشر.</p>
+</footer>
+
+<dialog id="form" class="sheet">
+  <form method="dialog" id="requestForm">
+    <h2>طلب دم جديد</h2>
+    <p class="hint">اكتب البيانات بدقة. الطلب بيظهر للناس على طول في النسخة التجريبية.</p>
+    <div class="grid2">
+      <label><span>الاسم</span><input name="name" required placeholder="مثال: أ. محمود" /></label>
+      <label><span>رقم الموبايل</span><input name="phone" required inputmode="tel" placeholder="01xxxxxxxxx" /></label>
+      <label><span>فصيلة الدم</span>
+        <select name="blood" required>
+          <option value="">اختار</option>
+          <option>O-</option><option>O+</option><option>A-</option><option>A+</option>
+          <option>B-</option><option>B+</option><option>AB-</option><option>AB+</option>
+        </select>
+      </label>
+      <label><span>المحافظة</span><select name="gov" required></select></label>
+      <label class="wide"><span>المستشفى أو المكان</span><input name="hospital" required placeholder="مثال: مستشفى القصر العيني" /></label>
+      <label class="wide"><span>ملاحظات</span><input name="note" placeholder="عدد الأكياس، الحالة، وقت مناسب" /></label>
+    </div>
+    <label class="check"><input type="checkbox" name="urgent" /> <span>حالة عاجلة</span></label>
+    <div class="actions">
+      <button class="btn primary" value="save" type="submit">انشر الطلب</button>
+      <button class="btn ghost" value="cancel" type="button" id="closeForm">إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
