@@ -184,3 +184,13 @@ select:focus, input:focus { outline: 2px solid var(--red); outline-offset: 1px; 
   .list { grid-template-columns: 1fr 1fr; }
   .intro h1 { font-size: 30px; }
 }
+
+.top-actions { display: flex; gap: 8px; }
+.stack { display: grid; gap: 4px; margin-bottom: 12px; }
+.stack span { font-size: 12px; color: var(--ink-2); }
+.badge-demo, .badge-unv, .badge-ver { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
+.badge-ver { color: #0a6b34; border-color: #0a6b34; }
+.pledges { font-size: 13px; color: var(--ink-2); }
+.result { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+.result a { color: var(--red); font-weight: 700; }
+.mine { margin-top: 16px; }
