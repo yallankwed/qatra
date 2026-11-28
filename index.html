@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#b3261e" />
 <title>قطرة — توصيل محتاج الدم بأقرب متبرع</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,8 +27,14 @@
 
 <main class="wrap">
   <section class="intro">
-    <h1>محتاج دم؟ شوف مين محتاج في محافظتك.</h1>
-    <p>كل طلب مكتوب فيه الفصيلة والمستشفى والمحافظة، وجنبه الفصائل اللي تنفع للتبرع. لما تدوس «أقدر أتبرع» بيظهرلك رقم صاحب الطلب. الأرقام مش بتظهر لأي حد تاني.</p>
+    <div class="hero-text">
+      <h1>محتاج دم؟ شوف مين محتاج في محافظتك.</h1>
+      <p>كل طلب مكتوب فيه الفصيلة والمستشفى والمحافظة، وجنبه الفصائل اللي تنفع للتبرع. لما تدوس «أقدر أتبرع» بيظهرلك رقم صاحب الطلب. الأرقام مش بتظهر لأي حد تاني.</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="drop-float"><div class="drop3d"></div></div>
+      <div class="drop-shadow"></div>
+    </div>
   </section>
 
   <section class="filters" aria-label="فلترة الطلبات">
@@ -106,6 +113,24 @@
 </dialog>
 
 <div class="toast" id="toast" hidden></div>
+<script>
+(function () {
+  if (!window.matchMedia || !matchMedia('(pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.addEventListener('pointermove', function (e) {
+    var card = e.target && e.target.closest ? e.target.closest('.card') : null;
+    if (!card) return;
+    var r = card.getBoundingClientRect();
+    if (r.width < 40) return;
+    var rx = ((e.clientY - r.top) / r.height - 0.5) * -5;
+    var ry = ((e.clientX - r.left) / r.width - 0.5) * 5;
+    card.style.transform = 'perspective(800px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-3px)';
+  });
+  document.addEventListener('pointerout', function (e) {
+    var card = e.target && e.target.closest ? e.target.closest('.card') : null;
+    if (card && (!e.relatedTarget || !card.contains(e.relatedTarget))) card.style.transform = '';
+  });
+})();
+</script>
 <script src="app.js"></script>
 </body>
 </html>
