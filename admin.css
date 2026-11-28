@@ -499,3 +499,35 @@ html, body { max-width: 100%; overflow-x: clip; }
   .tbl-row > [data-label="الجوال"]:has(.muted) { display: none; }
   .tbl-row > [data-label="تعهدات"] { margin-inline-start: auto; }
 }
+
+/* ---------- mobile v3: header height + review/people cards ---------- */
+@media (max-width: 900px) {
+  .app { grid-template-rows: auto minmax(0, 1fr); align-content: start; min-height: 0; }
+  .side { height: auto; align-self: start; padding: 6px 8px; }
+  .main { align-self: start; min-height: 60dvh; padding-bottom: 24px; }
+  .bar { padding: 8px 12px; min-height: 0; }
+  .bar-title h1 { font-size: 16px; line-height: 1.3; }
+  .bar-actions .btn { padding: 6px 12px; font-size: 13px; min-height: 0; }
+  .empty { padding: 24px 16px; }
+
+  .queue { gap: 8px; }
+  .q-card { padding: 10px 12px; gap: 6px; }
+  .q-top { flex-wrap: nowrap; gap: 6px; }
+  .q-top .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .q-top .grow strong { font-size: 14.5px; }
+  .q-top .muted { flex: none; font-size: 11.5px; }
+  .q-note { font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .q-actions { flex-wrap: nowrap; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line-2); }
+  .q-actions .btn { flex: 1 1 0; min-width: 0; padding: 7px 4px; font-size: 12.5px; justify-content: center; white-space: nowrap; }
+
+  .people-row > [data-label="الدور"] { order: 2; flex: none; }
+  .people-row > [data-label="الفصيلة"] { order: 3; flex: none; }
+  .people-row > [data-label="الجوال"] { order: 6; flex: 1 1 auto; }
+  .people-row > [data-label="طلبات"] { order: 7; flex: none; }
+  .people-row > [data-label="طلبات"]::before { content: "طلبات "; font-size: 11px; color: var(--ink-3); }
+  .people-row > [data-label="تعهدات"] { order: 8; margin-inline-start: 0; }
+  .people-row > [data-label="المحافظة"] { order: 5; flex: none; }
+  .people-row > [data-label="المحافظة"]::after { content: none; }
+  .people-row > .cell-date { display: none; }
+  .people-row .cell-name small { max-width: 100%; }
+}
