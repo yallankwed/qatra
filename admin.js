@@ -1,0 +1,668 @@
+/* ============ Qatra admin dashboard ============ */
+(function () {
+  'use strict';
+
+  var SUPA_URL = 'https://csuspnpjdwyymwwjtjcr.supabase.co';
+  var SUPA_KEY = 'sb_publishable_CFD8ycA9Kb3MSLN141raTQ_ZSggDnyv';
+  var sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+
+  var BLOODS = ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'];
+  var GOVS = ['القاهرة', 'الجيزة', 'الإسكندرية', 'الدقهلية', 'الشرقية', 'المنيا', 'أسيوط', 'سوهاج', 'أسوان'];
+  var STATUS = { open: 'مفتوح', fulfilled: 'مكتمل', expired: 'منتهي', cancelled: 'ملغي' };
+  var ROLE = { admin: 'أدمن', requester: 'طالب دم', donor: 'متبرع' };
+  var PLEDGE = { pledged: 'متعهد', donated: 'تبرّع', cancelled: 'ملغي' };
+
+  var state = {
+    me: null,
+    view: 'overview',
+    stats: null,
+    requests: [],
+    people: [],
+    loadedPeople: false,
+    busy: false,
+    reqFilters: { status: '', blood: '', gov: '', verified: '', q: '' },
+    peopleFilters: { q: '', role: '' }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function num(n) { return new Intl.NumberFormat('en-US').format(Number(n) || 0); }
+  function ago(ts) {
+    var m = Math.max(1, Math.round((Date.now() - new Date(ts).getTime()) / 60000));
+    if (m < 60) return 'من ' + m + ' دقيقة';
+    var h = Math.round(m / 60);
+    if (h < 24) return 'من ' + h + ' ساعة';
+    var d = Math.round(h / 24);
+    if (d < 30) return 'من ' + d + ' يوم';
+    return 'من ' + Math.round(d / 30) + ' شهر';
+  }
+  function fmtDate(ts) {
+    try {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' }).format(new Date(ts));
+    } catch (e) { return String(ts).slice(0, 10); }
+  }
+  function fmtTime(d) {
+    try {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' }).format(d);
+    } catch (e) { return ''; }
+  }
+  function waLink(phone, text) {
+    var d = String(phone || '').replace(/\D/g, '').replace(/^0/, '');
+    return 'https://wa.me/20' + d + '?text=' + encodeURIComponent(text);
+  }
+  function effStatus(r) {
+    if (r.status === 'open' && r.expires_at && new Date(r.expires_at).getTime() < Date.now()) return 'expired';
+    return r.status;
+  }
+  function statusBadge(r) {
+    var s = effStatus(r);
+    var cls = s === 'open' ? 'b green' : s === 'fulfilled' ? 'b blue' : s === 'cancelled' ? 'b red' : 'b';
+    return '<span class="' + cls + '">' + STATUS[s] + '</span>';
+  }
+  function verifiedBadge(r) {
+    return r.verified ? '<span class="b green">موثّق</span>' : '<span class="b amber">غير موثّق</span>';
+  }
+
+  /* ---------- toast ---------- */
+  var toastT;
+  function toast(msg, kind) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (kind ? ' ' + kind : '');
+    t.hidden = false;
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { t.hidden = true; }, 3200);
+  }
+
+  /* ---------- confirm ---------- */
+  var confirmResolve = null;
+  function ask(title, text, yesLabel) {
+    $('confirmTitle').textContent = title;
+    $('confirmText').textContent = text || '';
+    $('confirmYes').textContent = yesLabel || 'تأكيد';
+    $('confirmDlg').showModal();
+    return new Promise(function (res) { confirmResolve = res; });
+  }
+  $('confirmYes').addEventListener('click', function () { $('confirmDlg').close(); if (confirmResolve) confirmResolve(true); });
+  $('confirmNo').addEventListener('click', function () { $('confirmDlg').close(); if (confirmResolve) confirmResolve(false); });
+  $('confirmDlg').addEventListener('close', function () {
+    var fn = confirmResolve;
+    confirmResolve = null;
+    if (fn) fn(false);
+  });
+
+  /* ---------- gate ---------- */
+  function gateLoading() {
+    $('gate').hidden = false; $('app').hidden = true;
+    $('gateBody').innerHTML =
+      '<div class="sk sk-line w60"></div><div class="sk sk-line w40"></div><div class="sk sk-block"></div>';
+  }
+  function gateLogin(msg) {
+    $('gate').hidden = false; $('app').hidden = true;
+    $('gateBody').innerHTML =
+      '<h2>دخول الإدارة</h2>' +
+      '<p>اللوحة دي للأدمن بس. اكتب إيميلك وهنبعتلك لينك دخول.</p>' +
+      (msg ? '<p class="b amber" style="padding:6px 10px;border-radius:9px">' + esc(msg) + '</p>' : '') +
+      '<form id="loginForm"><label class="field"><span>الإيميل</span>' +
+      '<input name="email" type="email" required dir="ltr" placeholder="name@example.com" autocomplete="email" /></label>' +
+      '<div class="gate-actions"><button class="btn primary" type="submit">ابعتلي لينك الدخول</button>' +
+      '<a class="btn ghost" href="/">الموقع العام</a></div></form>';
+    $('loginForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var email = String(new FormData(e.target).get('email') || '').trim();
+      var btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = 'بنبعت…';
+      var res = await sb.auth.signInWithOtp({
+        email: email,
+        options: { emailRedirectTo: location.origin + '/admin' }
+      });
+      if (res.error && /redirect/i.test(res.error.message || '')) {
+        res = await sb.auth.signInWithOtp({ email: email });
+      }
+      btn.disabled = false; btn.textContent = 'ابعتلي لينك الدخول';
+      if (res.error) return toast('مقدرناش نبعت اللينك، جرّب تاني', 'err');
+      gateLogin('بعتنالك لينك على ' + email + '. افتحه من نفس المتصفح وهتدخل على طول.');
+    });
+  }
+  function gateForbidden(me) {
+    $('gate').hidden = false; $('app').hidden = true;
+    $('gateBody').innerHTML =
+      '<h2>الحساب ده مش أدمن</h2>' +
+      '<p>دخلت بحساب <b dir="ltr">' + esc((me && me.email) || '') + '</b> ومفيش صلاحية إدارة على قطرة.</p>' +
+      '<div class="gate-actions"><button class="btn ghost" id="gateOut" type="button">خروج ودخول بحساب تاني</button>' +
+      '<a class="btn ghost" href="/">الموقع العام</a></div>';
+    $('gateOut').addEventListener('click', function () { sb.auth.signOut(); });
+  }
+  function gateError(err) {
+    $('gate').hidden = false; $('app').hidden = true;
+    $('gateBody').innerHTML =
+      '<h2>حصلت مشكلة في التحميل</h2>' +
+      '<p>' + esc((err && err.message) || 'السيرفر مش رادّ.') + '</p>' +
+      '<div class="gate-actions"><button class="btn primary" id="gateRetry" type="button">جرّب تاني</button></div>';
+    $('gateRetry').addEventListener('click', boot);
+  }
+
+  function showApp() {
+    $('gate').hidden = true; $('app').hidden = false;
+    var name = (state.me && state.me.full_name) || 'أدمن';
+    $('meName').textContent = name;
+    $('meMail').textContent = (state.me && state.me.email) || '';
+    $('meAvatar').textContent = name.trim().charAt(0) || 'ق';
+  }
+
+  /* ---------- boot ---------- */
+  async function boot() {
+    gateLoading();
+    var sess = await sb.auth.getSession();
+    var session = sess && sess.data && sess.data.session;
+    if (!session) { gateLogin(); return; }
+    var res = await sb.rpc('admin_me');
+    if (res.error) { gateError(res.error); return; }
+    if (!res.data || !res.data.is_admin) { gateForbidden(res.data); return; }
+    state.me = res.data;
+    showApp();
+    await refreshAll();
+  }
+
+  async function refreshAll() {
+    $('banner').hidden = true;
+    $('pageSub').textContent = 'بيحمّل…';
+    var r = await Promise.all([loadStats(), loadRequests()]);
+    if (state.view === 'people' || state.loadedPeople) await loadPeople();
+    if (r[0] === false || r[1] === false) {
+      $('banner').hidden = false;
+      $('bannerText').textContent = 'مش قادرين نجيب البيانات من السيرفر.';
+    }
+    $('pageSub').textContent = 'آخر تحديث ' + fmtTime(new Date());
+  }
+
+  async function loadStats() {
+    var res = await sb.rpc('admin_dashboard');
+    if (res.error) return false;
+    state.stats = res.data || {};
+    renderKpis(); renderCharts(); renderPeek(); renderNavBadges();
+    return true;
+  }
+  async function loadRequests() {
+    var res = await sb.rpc('admin_requests');
+    if (res.error) return false;
+    state.requests = Array.isArray(res.data) ? res.data : [];
+    renderRequests(); renderReview(); renderPeek(); renderNavBadges();
+    return true;
+  }
+  async function loadPeople() {
+    var res = await sb.rpc('admin_people');
+    if (res.error) return false;
+    state.people = Array.isArray(res.data) ? res.data : [];
+    state.loadedPeople = true;
+    renderPeople();
+    return true;
+  }
+
+  /* ---------- nav ---------- */
+  var TITLES = { overview: 'نظرة عامة', requests: 'الطلبات', review: 'المراجعة', people: 'الأشخاص' };
+  function setView(v) {
+    state.view = v;
+    document.querySelectorAll('.nav-item').forEach(function (b) {
+      b.classList.toggle('is-on', b.getAttribute('data-view') === v);
+    });
+    ['overview', 'requests', 'review', 'people'].forEach(function (k) {
+      $('view-' + k).hidden = k !== v;
+    });
+    $('pageTitle').textContent = TITLES[v];
+    if (v === 'people' && !state.loadedPeople) {
+      $('peopleBody').innerHTML = skeletonRows(3);
+      loadPeople();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.querySelectorAll('.nav-item').forEach(function (b) {
+    b.addEventListener('click', function () { setView(b.getAttribute('data-view')); });
+  });
+  $('goReview').addEventListener('click', function (e) {
+    e.preventDefault();
+    setView('requests');
+    state.reqFilters = { status: 'open', blood: '', gov: '', verified: 'no', q: '' };
+    syncReqFilters();
+    renderRequests();
+  });
+
+  function renderNavBadges() {
+    var c = (state.stats && state.stats.counts) || {};
+    var open = c.open || 0, rev = c.unverified_open || 0;
+    var nr = $('navRequests'), nv = $('navReview');
+    nr.textContent = num(open); nr.hidden = !open;
+    nv.textContent = num(rev); nv.hidden = !rev;
+  }
+
+  /* ---------- overview ---------- */
+  function renderKpis() {
+    var c = (state.stats && state.stats.counts) || {};
+    var p = (state.stats && state.stats.people) || {};
+    var items = [
+      { cls: '', label: 'طلبات مفتوحة', value: c.open, sub: 'من إجمالي ' + num(c.total) + ' طلب' },
+      { cls: 'red', label: 'حالات عاجلة', value: c.urgent_open, sub: 'مفتوحة وبتعليم «عاجل»' },
+      { cls: 'amber', label: 'في انتظار التوثيق', value: c.unverified_open, sub: 'محتاجة مراجعة قبل ما تبان' },
+      { cls: 'blue', label: 'تعهدات نشطة', value: p.pledged, sub: num(p.donated) + ' تبرّع مكتمل' },
+      { cls: '', label: 'متبرعون مسجلون', value: p.donors, sub: num(p.available_donors) + ' متاحين دلوقتي' },
+      { cls: 'green', label: 'طلبات مكتملة', value: c.fulfilled, sub: num(c.expired) + ' منتهي · ' + num(c.cancelled) + ' ملغي' }
+    ];
+    $('kpis').innerHTML = items.map(function (k) {
+      return '<article class="kpi ' + k.cls + '">' +
+        '<div class="k-label">' + k.label + '</div>' +
+        '<div class="k-value num">' + num(k.value) + '</div>' +
+        '<div class="k-sub">' + k.sub + '</div></article>';
+    }).join('');
+  }
+
+  function bars(rows, labelKey, maxOpen) {
+    if (!rows.length) return emptyInline('مفيش بيانات لسه');
+    var max = maxOpen || 1;
+    return rows.map(function (r) {
+      var open = Number(r.open) || 0, total = Number(r.total) || 0;
+      var pct = Math.max(open > 0 ? 4 : 0, Math.round((open / max) * 100));
+      return '<div class="bar-row">' +
+        '<span class="bar-label">' + esc(r[labelKey]) + '</span>' +
+        '<span class="bar-track"><span class="bar-fill' + (open ? '' : ' soft') + '" style="width:' + pct + '%"></span></span>' +
+        '<span class="bar-val"><b>' + num(open) + '</b> / ' + num(total) + '</span></div>';
+    }).join('');
+  }
+
+  function renderCharts() {
+    var s = state.stats || {};
+    var byBlood = (s.by_blood || []).slice().sort(function (a, b) { return (b.open - a.open) || (b.total - a.total); });
+    var byGov = (s.by_gov || []).slice().sort(function (a, b) { return (b.open - a.open) || (b.total - a.total); }).slice(0, 6);
+    var maxOpen = Math.max(1, Math.max.apply(null, byBlood.map(function (r) { return Number(r.open) || 0; }).concat([0])));
+    $('chartBlood').innerHTML = bars(byBlood, 'blood_type', maxOpen);
+    var maxGov = Math.max(1, Math.max.apply(null, byGov.map(function (r) { return Number(r.open) || 0; }).concat([0])));
+    $('chartGov').innerHTML = bars(byGov, 'gov', maxGov);
+
+    var trend = s.trend || [];
+    var total = trend.reduce(function (a, b) { return a + (Number(b.count) || 0); }, 0);
+    $('trendTotal').textContent = num(total) + ' طلب في الفترة';
+    var max = Math.max(1, Math.max.apply(null, trend.map(function (d) { return Number(d.count) || 0; }).concat([0])));
+    $('chartTrend').innerHTML = trend.map(function (d, i) {
+      var c = Number(d.count) || 0;
+      var h = c ? Math.max(6, Math.round((c / max) * 100)) : 2;
+      var label = i % 2 === 0 ? fmtDate(d.day + 'T00:00:00') : '';
+      return '<div class="trend-col">' +
+        '<div class="trend-bar' + (c ? '' : ' zero') + '" style="height:' + h + '%" data-tip="' + esc(fmtDate(d.day + 'T00:00:00') + ' · ' + c) + '"></div>' +
+        '<span class="trend-day">' + esc(label) + '</span></div>';
+    }).join('');
+  }
+
+  function renderPeek() {
+    var rows = state.requests.filter(function (r) { return !r.verified && effStatus(r) === 'open'; }).slice(0, 4);
+    if (!rows.length) {
+      $('reviewPeek').innerHTML = emptyInline('كل الطلبات المفتوحة موثّقة 👌');
+      return;
+    }
+    $('reviewPeek').innerHTML = rows.map(function (r) {
+      return '<div class="peek-row">' +
+        '<span class="b blood">' + esc(r.blood_type) + '</span>' +
+        '<div class="grow"><div class="p-name">' + esc(r.patient_name) + '</div>' +
+        '<div class="p-meta">' + esc(r.hospital) + ' · ' + esc(r.gov) + ' · ' + ago(r.created_at) + '</div></div>' +
+        '<button class="btn tiny" type="button" data-verify="' + esc(r.id) + '">توثيق</button></div>';
+    }).join('');
+  }
+
+  /* ---------- requests ---------- */
+  function fillSelect(el, values, allLabel) {
+    if (!el || el.options.length > 1) return;
+    el.insertAdjacentHTML('beforeend', values.map(function (v) {
+      return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+    }).join(''));
+  }
+  fillSelect($('fBlood'), BLOODS);
+  fillSelect($('fGov'), GOVS);
+
+  function filteredRequests() {
+    var f = state.reqFilters;
+    var q = (f.q || '').trim().toLowerCase();
+    return state.requests.filter(function (r) {
+      if (f.status && effStatus(r) !== f.status) return false;
+      if (f.blood && r.blood_type !== f.blood) return false;
+      if (f.gov && r.gov !== f.gov) return false;
+      if (f.verified === 'yes' && !r.verified) return false;
+      if (f.verified === 'no' && r.verified) return false;
+      if (q) {
+        var hay = [r.patient_name, r.hospital, r.gov, r.note, r.contact_phone, r.requester_name, r.requester_email]
+          .join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    }).sort(function (a, b) {
+      return (Number(b.urgent) - Number(a.urgent)) || (new Date(b.created_at) - new Date(a.created_at));
+    });
+  }
+
+  function skeletonRows(n) {
+    var out = '';
+    for (var i = 0; i < n; i++) {
+      out += '<div class="tbl-row"><div class="sk sk-line"></div><div class="sk sk-line"></div>' +
+        '<div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line"></div>' +
+        '<div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line"></div>' +
+        '<div class="sk sk-line"></div></div>';
+    }
+    return out;
+  }
+  function emptyInline(text) {
+    return '<p class="muted small" style="margin:6px 0">' + esc(text) + '</p>';
+  }
+  function emptyBlock(title, text, actionLabel, actionId) {
+    return '<div class="empty"><div class="e-ico"><svg viewBox="0 0 24 24"><path d="M9 13h6M9 17h4"/><path d="M6 3h9l4 4v14a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z"/></svg></div>' +
+      '<strong>' + esc(title) + '</strong><p>' + esc(text) + '</p>' +
+      (actionLabel ? '<button class="btn small" type="button" id="' + actionId + '">' + esc(actionLabel) + '</button>' : '') +
+      '</div>';
+  }
+
+  function renderRequests() {
+    var rows = filteredRequests();
+    var f = state.reqFilters;
+    var hasFilter = f.status || f.blood || f.gov || f.verified || f.q;
+    $('requestsCount').textContent = rows.length + ' طلب' + (hasFilter ? ' مطابق للفلاتر' : '') +
+      ' — إجمالي ' + state.requests.length + ' على المنصة.';
+
+    if (!state.requests.length) {
+      $('requestsBody').innerHTML = emptyBlock('مفيش طلبات لسه', 'أول ما حد ينشر طلب دم هيظهر هنا فورًا، وتقدر توثّقه أو تتابع المتبرعين.');
+      return;
+    }
+    if (!rows.length) {
+      $('requestsBody').innerHTML = emptyBlock('مفيش نتايج للفلتر ده', 'جرّب تشيل الفلاتر أو تغيّر الحالة.', 'مسح الفلاتر', 'clearFilters');
+      var b = $('clearFilters');
+      if (b) b.addEventListener('click', resetReqFilters);
+      return;
+    }
+
+    var head = '<div class="tbl-head"><span>الحالة</span><span>المريض</span><span>الفصيلة</span>' +
+      '<span>المحافظة</span><span>المستشفى</span><span>الجوال</span><span>تعهدات</span>' +
+      '<span>التاريخ</span><span style="text-align:left">إجراءات</span></div>';
+
+    var body = rows.map(function (r) {
+      var phone = r.contact_phone
+        ? '<span class="cell-phone">' + esc(r.contact_phone) + '</span>'
+        : '<span class="cell-phone muted">—</span>';
+      return '<div class="tbl-row" data-id="' + esc(r.id) + '">' +
+        '<div class="cell-status" data-label="الحالة"><div style="display:flex;gap:4px;flex-wrap:wrap">' +
+        statusBadge(r) + verifiedBadge(r) + (r.urgent ? '<span class="b red">عاجل</span>' : '') +
+        (r.is_demo ? '<span class="b demo">تجريبي</span>' : '') + '</div></div>' +
+        '<div class="cell-name" data-label="المريض"><strong>' + esc(r.patient_name) + '</strong>' +
+        '<small>' + ago(r.created_at) + (r.requester_email ? ' · ' + esc(r.requester_email) : '') + '</small></div>' +
+        '<div data-label="الفصيلة"><span class="b blood">' + esc(r.blood_type) + '</span></div>' +
+        '<div data-label="المحافظة">' + esc(r.gov) + '</div>' +
+        '<div data-label="المستشفى" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.hospital) + '</div>' +
+        '<div data-label="الجوال">' + phone + '</div>' +
+        '<div data-label="تعهدات"><span class="b outline">' + num(r.pledges) + '</span></div>' +
+        '<div class="cell-date" data-label="التاريخ">' + fmtDate(r.created_at) + '</div>' +
+        '<div class="row-actions">' +
+        '<button class="iconbtn ' + (r.verified ? 'no' : 'ok') + '" data-verify="' + esc(r.id) + '" title="' + (r.verified ? 'إلغاء التوثيق' : 'توثيق الطلب') + '">' +
+        '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="' + (r.verified ? 'M9 15l6-6' : 'M9 12l2 2 4-4') + '"/></svg></button>' +
+        '<button class="iconbtn" data-pledges="' + esc(r.id) + '" title="المتبرعون">' +
+        '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><path d="M16 5.5a3 3 0 010 5.8"/></svg></button>' +
+        '<button class="iconbtn" data-more="' + esc(r.id) + '" title="إجراءات تانية">' +
+        '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg></button>' +
+        '</div></div>';
+    }).join('');
+
+    $('requestsBody').innerHTML = head + body;
+  }
+
+  function syncReqFilters() {
+    $('fStatus').value = state.reqFilters.status;
+    $('fBlood').value = state.reqFilters.blood;
+    $('fGov').value = state.reqFilters.gov;
+    $('fVerified').value = state.reqFilters.verified;
+    $('fSearch').value = state.reqFilters.q;
+  }
+  function resetReqFilters() {
+    state.reqFilters = { status: '', blood: '', gov: '', verified: '', q: '' };
+    syncReqFilters();
+    renderRequests();
+  }
+  $('fStatus').addEventListener('change', function (e) { state.reqFilters.status = e.target.value; renderRequests(); });
+  $('fBlood').addEventListener('change', function (e) { state.reqFilters.blood = e.target.value; renderRequests(); });
+  $('fGov').addEventListener('change', function (e) { state.reqFilters.gov = e.target.value; renderRequests(); });
+  $('fVerified').addEventListener('change', function (e) { state.reqFilters.verified = e.target.value; renderRequests(); });
+  var searchT;
+  $('fSearch').addEventListener('input', function (e) {
+    clearTimeout(searchT);
+    var v = e.target.value;
+    searchT = setTimeout(function () { state.reqFilters.q = v; renderRequests(); }, 120);
+  });
+  $('fReset').addEventListener('click', resetReqFilters);
+
+  /* ---------- review queue ---------- */
+  function renderReview() {
+    var rows = state.requests.filter(function (r) { return !r.verified && effStatus(r) === 'open'; });
+    $('reviewCount').textContent = rows.length
+      ? rows.length + ' طلب مستني توثيق قبل ما يبان للناس بعلامة موثّق.'
+      : 'مفيش طلبات مستنية مراجعة.';
+    if (!rows.length) {
+      $('reviewBody').innerHTML = emptyBlock('قايمة المراجعة فاضية', 'كل الطلبات المفتوحة اتوثّقت. أي طلب جديد هيظهر هنا أول ما ينشر.');
+      return;
+    }
+    $('reviewBody').innerHTML = rows.map(function (r) {
+      return '<article class="q-card" data-id="' + esc(r.id) + '">' +
+        '<div class="q-top">' +
+        '<span class="b blood">' + esc(r.blood_type) + '</span>' +
+        (r.urgent ? '<span class="b red">عاجل</span>' : '') +
+        (r.is_demo ? '<span class="b demo">تجريبي</span>' : '') +
+        '<div class="grow"><strong>' + esc(r.patient_name) + '</strong> · ' + esc(r.hospital) + '</div>' +
+        '<span class="muted small">' + ago(r.created_at) + '</span></div>' +
+        '<p class="q-note">' + esc(r.note || 'مفيش ملاحظات') + ' — ' + esc(r.gov) +
+        ' · <span class="cell-phone" style="display:inline">' + esc(r.contact_phone || 'مفيش رقم') + '</span></p>' +
+        '<div class="q-actions">' +
+        '<button class="btn small primary" data-verify="' + esc(r.id) + '">توثيق الطلب</button>' +
+        '<button class="btn small" data-pledges="' + esc(r.id) + '">المتبرعون (' + num(r.pledges) + ')</button>' +
+        '<button class="btn small danger" data-status="cancelled" data-id="' + esc(r.id) + '">إلغاء الطلب</button>' +
+        '</div></article>';
+    }).join('');
+  }
+
+  /* ---------- people ---------- */
+  function filteredPeople() {
+    var f = state.peopleFilters;
+    var q = (f.q || '').trim().toLowerCase();
+    return state.people.filter(function (p) {
+      if (f.role && p.role !== f.role) return false;
+      if (q) {
+        var hay = [p.full_name, p.phone, p.email, p.gov].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+  function renderPeople() {
+    var rows = filteredPeople();
+    $('peopleCount').textContent = rows.length + ' حساب' + (rows.length !== state.people.length ? ' من ' + state.people.length : '');
+    if (!state.people.length) {
+      $('peopleBody').innerHTML = emptyBlock('مفيش حسابات لسه', 'أول ما حد يسجل دخول أو يتعهد بالتبرع هيظهر هنا.');
+      return;
+    }
+    if (!rows.length) {
+      $('peopleBody').innerHTML = emptyBlock('مفيش نتايج', 'جرّب تشيل فلتر الدور أو تغيّر كلمة البحث.');
+      return;
+    }
+    var head = '<div class="tbl-head people-head"><span>الاسم</span><span>الدور</span><span>الجوال</span>' +
+      '<span>المحافظة</span><span>الفصيلة</span><span>طلبات</span><span>تعهدات</span><span>انضم</span></div>';
+    var body = rows.map(function (p) {
+      return '<div class="tbl-row people-row">' +
+        '<div class="cell-name" data-label="الاسم"><strong>' + esc(p.full_name || 'بدون اسم') + '</strong>' +
+        '<small dir="ltr" style="text-align:right">' + esc(p.email || '') + '</small></div>' +
+        '<div data-label="الدور"><span class="b ' + (p.role === 'admin' ? 'red' : p.role === 'donor' ? 'green' : 'outline') + '">' +
+        esc(ROLE[p.role] || p.role || '—') + '</span></div>' +
+        '<div data-label="الجوال"><span class="cell-phone">' + esc(p.phone || '—') + '</span></div>' +
+        '<div data-label="المحافظة">' + esc(p.gov || '—') + '</div>' +
+        '<div data-label="الفصيلة">' + (p.blood_type ? '<span class="b blood">' + esc(p.blood_type) + '</span>' : '<span class="muted">—</span>') + '</div>' +
+        '<div data-label="طلبات">' + num(p.requests) + '</div>' +
+        '<div data-label="تعهدات">' + num(p.pledges) + '</div>' +
+        '<div class="cell-date" data-label="انضم">' + fmtDate(p.created_at) + '</div>' +
+        '</div>';
+    }).join('');
+    $('peopleBody').innerHTML = head + body;
+  }
+  $('pRole').addEventListener('change', function (e) { state.peopleFilters.role = e.target.value; renderPeople(); });
+  var pT;
+  $('pSearch').addEventListener('input', function (e) {
+    clearTimeout(pT);
+    var v = e.target.value;
+    pT = setTimeout(function () { state.peopleFilters.q = v; renderPeople(); }, 120);
+  });
+
+  /* ---------- row clicks ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('button') : null;
+    if (!t) return;
+    if (t.dataset.verify) { e.preventDefault(); doVerify(t.dataset.verify); }
+    else if (t.dataset.pledges) { e.preventDefault(); openPledges(t.dataset.pledges); }
+    else if (t.dataset.more) { e.preventDefault(); openActions(t.dataset.more); }
+    else if (t.dataset.status) { e.preventDefault(); doStatus(t.dataset.id, t.dataset.status); }
+  });
+
+  function findReq(id) {
+    return state.requests.filter(function (r) { return r.id === id; })[0];
+  }
+
+  async function doVerify(id) {
+    var r = findReq(id);
+    if (!r) return;
+    var next = !r.verified;
+    r.verified = next;
+    renderRequests(); renderReview(); renderPeek();
+    var res = await sb.rpc('admin_verify_request', { p_id: id, p_verified: next });
+    if (res.error) {
+      r.verified = !next;
+      renderRequests(); renderReview(); renderPeek();
+      toast('مقدرناش نحدّث التوثيق', 'err');
+      return;
+    }
+    toast(next ? 'تم توثيق الطلب' : 'اتلغى توثيق الطلب', next ? 'ok' : '');
+    loadStats();
+  }
+
+  async function doStatus(id, status) {
+    var r = findReq(id);
+    if (!r) return;
+    if (status === 'cancelled') {
+      var ok = await ask('إلغاء الطلب؟', 'الطلب هيختفي من الموقع العام ومش هيتحسب في الطلبات المفتوحة.', 'إلغاء الطلب');
+      if (!ok) return;
+    }
+    var prev = r.status;
+    r.status = status;
+    renderRequests(); renderReview(); renderPeek();
+    var res = await sb.rpc('admin_set_request_status', { p_id: id, p_status: status });
+    if (res.error) {
+      r.status = prev;
+      renderRequests(); renderReview(); renderPeek();
+      toast('مقدرناش نغيّر حالة الطلب', 'err');
+      return;
+    }
+    toast('الحالة بقت: ' + (STATUS[status] || status), 'ok');
+    loadStats();
+  }
+
+  async function doDelete(id) {
+    var r = findReq(id);
+    if (!r) return;
+    var ok = await ask('حذف الطلب نهائيًا؟', 'هيتشال هو وكل تعهدات المتبرعين عليه. مفيش رجوع بعد كده.', 'حذف نهائي');
+    if (!ok) return;
+    var res = await sb.rpc('admin_delete_request', { p_id: id });
+    if (res.error) { toast('مقدرناش نحذف الطلب', 'err'); return; }
+    state.requests = state.requests.filter(function (x) { return x.id !== id; });
+    renderRequests(); renderReview(); renderPeek();
+    toast('تم حذف الطلب', 'ok');
+    loadStats();
+  }
+
+  /* ---------- actions dialog ---------- */
+  function openActions(id) {
+    var r = findReq(id);
+    if (!r) return;
+    var items = [];
+    items.push('<button class="btn" data-act="verify">' + (r.verified ? 'إلغاء التوثيق' : 'توثيق الطلب') + '</button>');
+    items.push('<button class="btn" data-act="pledges">عرض المتبرعين (' + num(r.pledges) + ')</button>');
+    if (effStatus(r) !== 'fulfilled') items.push('<button class="btn" data-act="fulfilled">تحديد كمكتمل</button>');
+    if (effStatus(r) !== 'open') items.push('<button class="btn" data-act="open">إعادة فتح الطلب</button>');
+    if (effStatus(r) !== 'cancelled') items.push('<button class="btn danger" data-act="cancelled">إلغاء الطلب</button>');
+    items.push('<button class="btn danger" data-act="delete">حذف الطلب نهائيًا</button>');
+
+    $('actTitle').textContent = r.patient_name;
+    $('actSub').innerHTML = '<span class="b blood">' + esc(r.blood_type) + '</span> ' + esc(r.hospital) +
+      ' · ' + esc(r.gov) + ' · <span class="cell-phone" style="display:inline">' + esc(r.contact_phone || 'مفيش رقم') + '</span>';
+    $('actBody').innerHTML = items.join('');
+    $('actBody').querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var act = b.getAttribute('data-act');
+        $('actionsDlg').close();
+        if (act === 'verify') doVerify(id);
+        else if (act === 'pledges') openPledges(id);
+        else if (act === 'delete') doDelete(id);
+        else doStatus(id, act);
+      });
+    });
+    $('actionsDlg').showModal();
+  }
+  $('actClose').addEventListener('click', function () { $('actionsDlg').close(); });
+
+  /* ---------- pledges ---------- */
+  async function openPledges(id) {
+    var r = findReq(id);
+    $('pledgesSub').textContent = r ? (r.patient_name + ' · ' + r.hospital + ' · ' + r.blood_type) : '';
+    $('pledgesBody').innerHTML = '<div class="sk sk-block"></div><div class="sk sk-block"></div>';
+    $('pledgesDlg').showModal();
+    var res = await sb.rpc('admin_request_pledges', { p_request: id });
+    if (res.error) {
+      $('pledgesBody').innerHTML = '<p class="muted small">مقدرناش نجيب المتبرعين.</p>';
+      return;
+    }
+    var rows = Array.isArray(res.data) ? res.data : [];
+    if (!rows.length) {
+      $('pledgesBody').innerHTML = emptyBlock('لسه مفيش متبرعين', 'أول ما حد يضغط «أقدر أتبرع» على الطلب ده هيظهر هنا برقمه.');
+      return;
+    }
+    $('pledgesBody').innerHTML = rows.map(function (p) {
+      var badge = p.status === 'donated' ? 'b green' : p.status === 'cancelled' ? 'b' : 'b amber';
+      return '<div class="pledge-row">' +
+        '<div class="grow"><strong>' + esc(p.donor_name || 'بدون اسم') + '</strong>' +
+        '<small><span class="cell-phone" style="display:inline">' + esc(p.donor_phone || '') + '</span>' +
+        (p.donor_gov ? ' · ' + esc(p.donor_gov) : '') + ' · ' + ago(p.created_at) + '</small></div>' +
+        '<span class="' + badge + '">' + esc(PLEDGE[p.status] || p.status) + '</span>' +
+        (p.donor_phone ? '<a class="btn tiny" href="' + waLink(p.donor_phone, 'السلام عليكم، بخصوص طلب الدم على قطرة.') + '" target="_blank" rel="noopener">واتساب</a>' : '') +
+        (p.status !== 'donated' ? '<button class="btn tiny" data-pledge="' + esc(p.response_id) + '" data-pstatus="donated">تبرّع</button>' : '') +
+        '</div>';
+    }).join('');
+  }
+  $('closePledges').addEventListener('click', function () { $('pledgesDlg').close(); });
+  document.addEventListener('click', async function (e) {
+    var t = e.target.closest ? e.target.closest('button[data-pledge]') : null;
+    if (!t) return;
+    t.disabled = true;
+    var res = await sb.rpc('admin_set_pledge_status', { p_id: t.getAttribute('data-pledge'), p_status: t.getAttribute('data-pstatus') });
+    if (res.error) { t.disabled = false; toast('مقدرناش نحدّث التعهد', 'err'); return; }
+    toast('تم تسجيل التبرع', 'ok');
+    loadRequests(); loadStats();
+    $('pledgesDlg').close();
+  });
+
+  /* ---------- misc wiring ---------- */
+  $('refreshBtn').addEventListener('click', async function () {
+    var b = $('refreshBtn');
+    b.disabled = true;
+    await refreshAll();
+    b.disabled = false;
+    toast('تم التحديث', 'ok');
+  });
+  $('bannerRetry').addEventListener('click', refreshAll);
+  $('logoutBtn').addEventListener('click', function () { sb.auth.signOut(); });
+
+  sb.auth.onAuthStateChange(function (ev) {
+    if (ev === 'SIGNED_OUT') { state.me = null; gateLogin(); }
+    else if (ev === 'SIGNED_IN' && !state.me) { boot(); }
+  });
+
+  boot();
+})();
