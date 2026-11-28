@@ -21,30 +21,48 @@ const SEED = [
   { name: 'أ. نور الهدى', blood: 'O+', gov: 'الدقهلية', hospital: 'مستشفى المنصورة الدولي', note: 'كيس واحد، متابعة', phone: '01000000006', urgent: false, minsAgo: 700 },
 ];
 
-const KEY = 'qatra.requests.v1';
 
-function load() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || '[]');
-    if (Array.isArray(saved) && saved.length) return saved;
-  } catch (e) {}
+const SUPA_URL = 'https://csuspnpjdwyymwwjtjcr.supabase.co';
+const SUPA_KEY = 'sb_publishable_CFD8ycA9Kb3MSLN141raTQ_ZSggDnyv';
+const sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
+
+let requests = [];
+let online = false;
+let session = null;
+let mine = [];
+
+function seedLocal() {
   const now = Date.now();
-  return SEED.map((r, i) => ({ ...r, id: 'seed-' + i, ts: now - r.minsAgo * 60000 }));
+  return SEED.map((r, i) => ({ id: 'seed-' + i, patient_name: r.name, blood_type: r.blood, gov: r.gov, hospital: r.hospital,
+    note: r.note, urgent: r.urgent, verified: false, is_demo: true, pledges: 0, ts: now - r.minsAgo * 60000 }));
 }
 
-let requests = load();
+async function loadRequests() {
+  if (sb) {
+    try {
+      const { data, error } = await sb.from('public_requests').select('*').order('created_at', { ascending: false }).limit(200);
+      if (!error && Array.isArray(data)) {
+        requests = data.map((r) => ({ ...r, ts: new Date(r.created_at).getTime() }));
+        online = true;
+        return;
+      }
+    } catch (e) {}
+  }
+  online = false;
+  requests = seedLocal();
+}
 
+const $ = (id) => document.getElementById(id);
 const el = {
-  list: document.getElementById('list'),
-  empty: document.getElementById('empty'),
-  count: document.getElementById('count'),
-  fBlood: document.getElementById('fBlood'),
-  fGov: document.getElementById('fGov'),
-  fSearch: document.getElementById('fSearch'),
-  dialog: document.getElementById('form'),
-  form: document.getElementById('requestForm'),
-  toast: document.getElementById('toast'),
+  list: $('list'), empty: $('empty'), count: $('count'), fBlood: $('fBlood'), fGov: $('fGov'), fSearch: $('fSearch'),
+  dialog: $('form'), form: $('requestForm'), toast: $('toast'),
+  authBtn: $('authBtn'), authDlg: $('authDlg'), authForm: $('authForm'),
+  pledgeDlg: $('pledgeDlg'), pledgeForm: $('pledgeForm'), pledgeResult: $('pledgeResult'),
 };
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 function fillGovs() {
   const opts = GOVS.map((g) => `<option>${g}</option>`).join('');
@@ -60,21 +78,12 @@ function ago(ts) {
   return `من ${Math.round(h / 24)} يوم`;
 }
 
-function mask(phone) {
-  const d = phone.replace(/\D/g, '');
-  if (d.length < 7) return phone;
-  return `${d.slice(0, 4)} ••• ${d.slice(-4)}`;
+function waLink(phone, text) {
+  const d = phone.replace(/\D/g, '').replace(/^0/, '');
+  return `https://wa.me/20${d}?text=${encodeURIComponent(text)}`;
 }
 
-function waLink(r) {
-  const d = r.phone.replace(/\D/g, '').replace(/^0/, '');
-  const text = encodeURIComponent(`السلام عليكم، شفت طلب الدم على قطرة (${r.blood} — ${r.hospital}). أقدر أتبرع.`);
-  return `https://wa.me/20${d}?text=${text}`;
-}
-
-function compatible(blood) {
-  return CAN_RECEIVE[blood] || [];
-}
+function compatible(blood) { return CAN_RECEIVE[blood] || []; }
 
 function render() {
   const b = el.fBlood.value;
@@ -82,31 +91,32 @@ function render() {
   const q = el.fSearch.value.trim();
 
   const rows = requests
-    .filter((r) => (!b || r.blood === b) && (!g || r.gov === g) && (!q || (r.hospital + ' ' + r.gov + ' ' + r.note).includes(q)))
+    .filter((r) => (!b || r.blood_type === b) && (!g || r.gov === g) && (!q || (r.hospital + ' ' + r.gov + ' ' + (r.note || '')).includes(q)))
     .sort((x, y) => (y.urgent - x.urgent) || (y.ts - x.ts));
 
   const urgent = requests.filter((r) => r.urgent).length;
-  el.count.textContent = `${rows.length} طلب ظاهر من ${requests.length} — منهم ${urgent} حالة عاجلة.`;
+  el.count.textContent = `${rows.length} طلب ظاهر من ${requests.length} — منهم ${urgent} حالة عاجلة.` + (online ? '' : ' (وضع تجريبي: مفيش اتصال بالسيرفر)');
 
   el.list.innerHTML = rows.map((r) => `
     <article class="card">
       <div class="card-head">
-        <span class="badge">${r.blood}</span>
-        <h3>${r.hospital}</h3>
+        <span class="badge">${esc(r.blood_type)}</span>
+        <h3>${esc(r.hospital)}</h3>
         ${r.urgent ? '<span class="urgent">عاجل</span>' : ''}
       </div>
-      <p>${r.note || 'محتاج متبرع'} — ${r.name}</p>
+      <p>${esc(r.note || 'محتاج متبرع')} — ${esc(r.patient_name)}</p>
       <div class="meta">
-        <span>${r.gov}</span>
+        <span>${esc(r.gov)}</span>
         <span>${ago(r.ts)}</span>
+        ${r.is_demo ? '<span class="badge-demo">تجريبي</span>' : r.verified ? '<span class="badge-ver">موثّق</span>' : '<span class="badge-unv">غير موثّق</span>'}
       </div>
       <div class="donors">
         <span>ينفع يتبرع له:</span>
-        ${compatible(r.blood).map((t) => `<b class="chip">${t}</b>`).join('')}
+        ${compatible(r.blood_type).map((t) => `<b class="chip">${t}</b>`).join('')}
       </div>
       <div class="card-foot">
-        <span class="phone">${mask(r.phone)}</span>
-        <a class="btn primary small" href="${waLink(r)}" target="_blank" rel="noopener">تواصل واتساب</a>
+        <span class="pledges">${r.pledges ? `${r.pledges} متبرع جاهز` : ''}</span>
+        <button class="btn primary small" data-pledge="${esc(r.id)}" type="button">أقدر أتبرع</button>
       </div>
     </article>
   `).join('');
@@ -118,45 +128,137 @@ function toast(msg) {
   el.toast.textContent = msg;
   el.toast.hidden = false;
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => { el.toast.hidden = true; }, 2600);
+  toast.t = setTimeout(() => { el.toast.hidden = true; }, 3200);
 }
 
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(requests)); } catch (e) {}
+// ---------- auth ----------
+function renderAuth() {
+  el.authBtn.textContent = session ? 'خروج' : 'دخول';
+  renderMine();
 }
 
+el.authBtn.addEventListener('click', async () => {
+  if (!sb) return toast('الخدمة مش متاحة دلوقتي');
+  if (session) { await sb.auth.signOut(); return; }
+  el.authDlg.showModal();
+});
+$('closeAuth').addEventListener('click', () => el.authDlg.close());
+el.authForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = String(new FormData(el.authForm).get('email')).trim();
+  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  el.authDlg.close();
+  toast(error ? 'مقدرناش نبعت اللينك، جرّب كمان شوية' : 'بعتنالك لينك الدخول على الإيميل');
+});
+
+// ---------- my requests ----------
+async function renderMine() {
+  let box = $('mine');
+  if (!session || !online) { if (box) box.remove(); return; }
+  const { data } = await sb.rpc('my_requests');
+  mine = data || [];
+  if (!box) {
+    box = document.createElement('section');
+    box.id = 'mine';
+    box.className = 'mine';
+    document.querySelector('main').appendChild(box);
+  }
+  if (!mine.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<h2>طلباتي</h2>' + mine.map((r) => `
+    <article class="card">
+      <div class="card-head"><span class="badge">${esc(r.blood_type)}</span><h3>${esc(r.hospital)}</h3></div>
+      <p>${esc(r.patient_name)} — ${r.status === 'open' ? 'مفتوح' : 'اتقفل'} — ${r.pledges} متبرع</p>
+      <div class="card-foot">
+        <button class="btn ghost small" data-resp="${esc(r.id)}" type="button">شوف المتبرعين</button>
+        ${r.status === 'open' ? `<button class="btn ghost small" data-close="${esc(r.id)}" type="button">اتغطى الطلب</button>` : ''}
+      </div>
+      <div class="result" id="resp-${esc(r.id)}" hidden></div>
+    </article>`).join('');
+}
+
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.resp) {
+    const { data, error } = await sb.rpc('my_request_responses', { p_request: t.dataset.resp });
+    const out = $('resp-' + t.dataset.resp);
+    out.hidden = false;
+    out.innerHTML = error ? 'حصلت مشكلة' : (data.length ? data.map((d) => `${esc(d.donor_name)} — <a href="${waLink(d.donor_phone, 'السلام عليكم، شفت إنك جاهز تتبرع على قطرة.')}" target="_blank" rel="noopener">واتساب</a>`).join('<br>') : 'لسه حد ما ضغطش «أقدر أتبرع».');
+  } else if (t.dataset.close) {
+    await sb.rpc('close_request', { p_request: t.dataset.close });
+    await loadRequests(); render(); renderMine();
+  } else if (t.dataset.pledge) {
+    openPledge(t.dataset.pledge);
+  }
+});
+
+// ---------- pledge ----------
+let pledgeId = null;
+function openPledge(id) {
+  const r = requests.find((x) => x.id === id);
+  if (!online) return toast('ده وضع تجريبي. التبرع بيشتغل لما السيرفر يتصل.');
+  if (!session) { toast('سجّل دخول الأول'); el.authDlg.showModal(); return; }
+  if (r && r.is_demo) return toast('ده طلب تجريبي، مفيش رقم حقيقي ليه.');
+  pledgeId = id;
+  el.pledgeResult.hidden = true;
+  el.pledgeDlg.showModal();
+}
+$('closePledge').addEventListener('click', () => el.pledgeDlg.close());
+el.pledgeForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = new FormData(el.pledgeForm);
+  const phone = String(f.get('phone')).replace(/\s/g, '');
+  if (!/^01\d{9}$/.test(phone)) return toast('رقم الموبايل لازم يبدأ بـ 01 ويكون 11 رقم');
+  const { data, error } = await sb.rpc('pledge_request', { p_request: pledgeId, p_name: String(f.get('name')), p_phone: phone });
+  el.pledgeResult.hidden = false;
+  if (error) { el.pledgeResult.textContent = 'مقدرناش نسجل التبرع: ' + (error.message.includes('own') ? 'ده طلبك انت.' : 'جرّب تاني.'); return; }
+  el.pledgeResult.innerHTML = data.contact_phone
+    ? `شكرًا. تواصل مع صاحب الطلب (${esc(data.hospital)}): <a href="${waLink(data.contact_phone, 'السلام عليكم، شفت طلب الدم على قطرة. أقدر أتبرع.')}" target="_blank" rel="noopener">واتساب</a>`
+    : 'شكرًا. صاحب الطلب هيشوف بياناتك.';
+  await loadRequests(); render();
+});
+
+// ---------- new request ----------
 el.fBlood.addEventListener('change', render);
 el.fGov.addEventListener('change', render);
 el.fSearch.addEventListener('input', render);
 
-document.getElementById('openForm').addEventListener('click', () => el.dialog.showModal());
-document.getElementById('closeForm').addEventListener('click', () => el.dialog.close());
+$('openForm').addEventListener('click', () => {
+  if (!online) return toast('ده وضع تجريبي. نشر الطلبات بيشتغل لما السيرفر يتصل.');
+  if (!session) { toast('سجّل دخول الأول عشان تنشر طلب'); el.authDlg.showModal(); return; }
+  el.dialog.showModal();
+});
+$('closeForm').addEventListener('click', () => el.dialog.close());
 
-el.form.addEventListener('submit', (e) => {
+el.form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = new FormData(el.form);
   const phone = String(f.get('phone') || '').replace(/\s/g, '');
-  if (!/^01\d{9}$/.test(phone)) {
-    toast('رقم الموبايل لازم يبدأ بـ 01 ويكون 11 رقم');
-    return;
-  }
-  requests.unshift({
-    id: 'u-' + Date.now(),
-    name: String(f.get('name')),
-    phone,
-    blood: String(f.get('blood')),
+  if (!/^01\d{9}$/.test(phone)) return toast('رقم الموبايل لازم يبدأ بـ 01 ويكون 11 رقم');
+  const { error } = await sb.from('requests').insert({
+    requester_id: session.user.id,
+    patient_name: String(f.get('name')).slice(0, 80),
+    contact_phone: phone,
+    blood_type: String(f.get('blood')),
     gov: String(f.get('gov')),
-    hospital: String(f.get('hospital')),
-    note: String(f.get('note') || ''),
+    hospital: String(f.get('hospital')).slice(0, 120),
+    note: String(f.get('note') || '').slice(0, 200),
     urgent: f.get('urgent') === 'on',
-    ts: Date.now(),
   });
-  save();
+  if (error) return toast('مقدرناش ننشر الطلب، جرّب تاني');
   el.dialog.close();
   el.form.reset();
-  render();
-  toast('تم نشر الطلب (نسخة تجريبية)');
+  await loadRequests(); render(); renderMine();
+  toast('تم نشر الطلب (غير موثّق لحد المراجعة)');
 });
 
-fillGovs();
-render();
+(async function init() {
+  fillGovs();
+  if (sb) {
+    try { ({ data: { session } } = await sb.auth.getSession()); } catch (e) {}
+    sb.auth.onAuthStateChange((_ev, s) => { session = s; renderAuth(); });
+  }
+  await loadRequests();
+  render();
+  renderAuth();
+})();
