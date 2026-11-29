@@ -291,7 +291,7 @@ select:focus, input:focus {
   .brand small { display: none; }
   .top-inner { padding: 10px 0; gap: 8px; }
   .top-actions { flex: none; }
-  .top-actions .btn { padding: 8px 12px; font-size: 15px; }
+  .top-actions .btn { padding: 8px; font-size: 15px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
