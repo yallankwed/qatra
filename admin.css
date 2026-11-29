@@ -549,3 +549,16 @@ html, body { max-width: 100%; overflow-x: clip; }
   .q-top, .q-top .grow { min-width: 0; }
   .q-top .b { flex: none; }
 }
+
+/* uniform text inputs (email, password, tel, text, search, no-type) incl. iOS autofill */
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]) {
+  width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px;
+  font: inherit; font-size: 16px; line-height: 1.4; color: var(--ink);
+  border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  -webkit-appearance: none; appearance: none;
+}
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink); caret-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px #fff inset; box-shadow: 0 0 0 1000px #fff inset;
+  border: 1px solid var(--line); transition: background-color 9999s ease 0s;
+}
