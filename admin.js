@@ -143,9 +143,9 @@
     $('gate').hidden = false; $('app').hidden = true;
     $('gateBody').innerHTML =
       '<h2>ضبط الباسورد</h2>' +
-      '<p>اختار باسورد (١٠ حروف على الأقل) تدخل بيه اللوحة من غير لينك.</p>' +
+      '<p>اختار باسورد (٨ حروف على الأقل) تدخل بيه اللوحة من غير لينك.</p>' +
       '<form id="pwForm"><label class="field"><span>الباسورد الجديد</span>' +
-      '<input name="pw" type="password" required minlength="10" dir="ltr" autocomplete="new-password" /></label>' +
+      '<input name="pw" type="password" required minlength="8" dir="ltr" autocomplete="new-password" /></label>' +
       '<div class="gate-actions"><button class="btn primary" type="submit">احفظ</button>' +
       '<button class="btn ghost" type="button" id="pwCancel">إلغاء</button></div></form>';
     $('pwCancel').addEventListener('click', function () { history.replaceState(null, '', location.pathname); boot(); });
