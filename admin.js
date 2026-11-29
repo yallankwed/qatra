@@ -17,6 +17,7 @@
     view: 'overview',
     stats: null,
     requests: [],
+    matches: {},
     people: [],
     loadedPeople: false,
     busy: false,
@@ -191,8 +192,22 @@
     var res = await sb.rpc('admin_requests');
     if (res.error) return false;
     state.requests = Array.isArray(res.data) ? res.data : [];
+    await loadMatches();
     renderRequests(); renderReview(); renderPeek(); renderNavBadges();
     return true;
+  }
+  async function loadMatches() {
+    try {
+      var m = await sb.rpc('admin_match_counts');
+      state.matches = {};
+      (m.data || []).forEach(function (x) { state.matches[x.request_id] = { matches: Number(x.matches) || 0, queued: Number(x.queued) || 0 }; });
+    } catch (e) { state.matches = {}; }
+  }
+  function matchBadge(r) {
+    var m = state.matches[r.id];
+    if (!m) return '';
+    return '<span class="b outline" title="متبرعين مناسبين (فصيلة + محافظة + متاح + مرور ٩٠ يوم)">مطابقين ' + num(m.matches) +
+      (m.queued ? ' · إشعارات متجهزة ' + num(m.queued) : '') + '</span>';
   }
   async function loadPeople() {
     var res = await sb.rpc('admin_people');
@@ -396,13 +411,16 @@
         '<div data-label="المحافظة">' + esc(r.gov) + '</div>' +
         '<div data-label="المستشفى" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.hospital) + '</div>' +
         '<div data-label="الجوال">' + phone + '</div>' +
-        '<div data-label="تعهدات"><span class="b outline">' + num(r.pledges) + '</span></div>' +
+        '<div data-label="تعهدات"><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="b outline">' + num(r.pledges) + '</span>' + matchBadge(r) + '</div></div>' +
         '<div class="cell-date" data-label="التاريخ">' + fmtDate(r.created_at) + '</div>' +
         '<div class="row-actions">' +
         '<button class="iconbtn ' + (r.verified ? 'no' : 'ok') + '" data-verify="' + esc(r.id) + '" title="' + (r.verified ? 'إلغاء التوثيق' : 'توثيق الطلب') + '">' +
         '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="' + (r.verified ? 'M9 15l6-6' : 'M9 12l2 2 4-4') + '"/></svg></button>' +
         '<button class="iconbtn" data-pledges="' + esc(r.id) + '" title="المتبرعون">' +
         '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><path d="M16 5.5a3 3 0 010 5.8"/></svg></button>' +
+        (r.verified && r.status === 'open' && state.matches[r.id] && state.matches[r.id].matches > 0 ?
+          '<button class="iconbtn" data-queue="' + esc(r.id) + '" title="جهّز إشعارات المتبرعين المناسبين (من غير إرسال)">' +
+          '<svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></button>' : '') +
         '<button class="iconbtn" data-more="' + esc(r.id) + '" title="إجراءات تانية">' +
         '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg></button>' +
         '</div></div>';
@@ -458,6 +476,7 @@
         '<div class="q-actions">' +
         '<button class="btn small primary" data-verify="' + esc(r.id) + '">توثيق الطلب</button>' +
         '<button class="btn small" data-pledges="' + esc(r.id) + '">المتبرعون (' + num(r.pledges) + ')</button>' +
+        matchBadge(r) +
         '<button class="btn small danger" data-status="cancelled" data-id="' + esc(r.id) + '">إلغاء الطلب</button>' +
         '</div></article>';
     }).join('');
@@ -519,12 +538,26 @@
     if (!t) return;
     if (t.dataset.verify) { e.preventDefault(); doVerify(t.dataset.verify); }
     else if (t.dataset.pledges) { e.preventDefault(); openPledges(t.dataset.pledges); }
+    else if (t.dataset.queue) { e.preventDefault(); doQueue(t.dataset.queue); }
     else if (t.dataset.more) { e.preventDefault(); openActions(t.dataset.more); }
     else if (t.dataset.status) { e.preventDefault(); doStatus(t.dataset.id, t.dataset.status); }
   });
 
   function findReq(id) {
     return state.requests.filter(function (r) { return r.id === id; })[0];
+  }
+
+  async function doQueue(id) {
+    var r = findReq(id);
+    if (!r) return;
+    var m = state.matches[id] || { matches: 0 };
+    var ok = await ask('تجهيز الإشعارات', 'هنجهّز ' + num(m.matches) + ' إشعار للمتبرعين المناسبين لطلب ' + r.patient_name + '. ده بيسجلهم في قايمة الانتظار بس، ومفيش إيميل بيتبعت دلوقتي.', 'جهّز');
+    if (!ok) return;
+    var res = await sb.rpc('admin_queue_matches', { p_request: id });
+    if (res.error) { toast('مقدرناش نجهّز الإشعارات', 'err'); return; }
+    toast('اتجهز ' + num(res.data) + ' إشعار (لسه ما اتبعتوش)', 'ok');
+    await loadMatches();
+    renderRequests();
   }
 
   async function doVerify(id) {
