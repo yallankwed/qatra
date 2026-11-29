@@ -198,11 +198,11 @@
     var r = Math.min(W, H) * 0.045 + 6;
     var x = W / 2 + (weak || reduced ? 0 : Math.sin(t * 1.3) * 3), y, a = 1, rr = r, trail = 0;
     if (p < 0.62) {
-      y = H * (0.14 + 0.24 * smooth(p / 0.2));
+      y = H * (0.3 + 0.12 * smooth(p / 0.2));
       trail = (1 - smooth(p / 0.2)) * 0 + 22 * (p > 0.02 ? 1 : 0);
     } else {
       var e = smooth((p - 0.62) / 0.18);
-      y = H * 0.38 + (door.y - H * 0.38) * e; x = W / 2 + (x - W / 2) * (1 - e);
+      y = H * 0.42 + (door.y - H * 0.42) * e; x = W / 2 + (x - W / 2) * (1 - e);
       rr = r * (1 - 0.55 * e); a = 1 - smooth((p - 0.76) / 0.05); trail = 22 * (1 - e);
     }
     drop(x, y, rr, a, trail);
