@@ -135,6 +135,19 @@ function toast(msg) {
 function renderAuth() {
   el.authBtn.textContent = session ? 'خروج' : 'دخول';
   renderMine();
+  renderAdminLink();
+}
+
+async function renderAdminLink() {
+  let a = $('adminLink');
+  if (!session || !online) { if (a) a.remove(); return; }
+  const { data } = await sb.rpc('admin_me');
+  if (!(data && data.is_admin)) { if (a) a.remove(); return; }
+  if (!a) {
+    a = document.createElement('a');
+    a.id = 'adminLink'; a.className = 'btn ghost'; a.href = 'admin.html'; a.textContent = 'الإدارة';
+    el.authBtn.parentNode.insertBefore(a, el.authBtn);
+  }
 }
 
 el.authBtn.addEventListener('click', async () => {
@@ -145,10 +158,28 @@ el.authBtn.addEventListener('click', async () => {
 $('closeAuth').addEventListener('click', () => el.authDlg.close());
 el.authForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const email = String(new FormData(el.authForm).get('email')).trim();
+  const fd = new FormData(el.authForm);
+  const email = String(fd.get('email')).trim();
+  const password = String(fd.get('password') || '');
+  if (password) {
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return toast('الإيميل أو الباسورد غلط');
+    el.authDlg.close();
+    return toast('أهلاً بيك');
+  }
   const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
   el.authDlg.close();
   toast(error ? 'مقدرناش نبعت اللينك، جرّب كمان شوية' : 'بعتنالك لينك الدخول على الإيميل');
+});
+$('authSignup').addEventListener('click', async () => {
+  const fd = new FormData(el.authForm);
+  const email = String(fd.get('email')).trim();
+  const password = String(fd.get('password') || '');
+  if (!email) return toast('اكتب الإيميل الأول');
+  if (password.length < 8) return toast('الباسورد لازم ٨ حروف على الأقل');
+  const { error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+  el.authDlg.close();
+  toast(error ? 'مقدرناش نفتح الحساب، جرّب كمان شوية' : 'بعتنالك إيميل تأكيد، افتحه وكمّل');
 });
 
 // ---------- my requests ----------
