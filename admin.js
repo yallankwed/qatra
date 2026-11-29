@@ -106,16 +106,26 @@
     $('gate').hidden = false; $('app').hidden = true;
     $('gateBody').innerHTML =
       '<h2>دخول الإدارة</h2>' +
-      '<p>اللوحة دي للأدمن بس. اكتب إيميلك وهنبعتلك لينك دخول.</p>' +
+      '<p>اللوحة دي للأدمن بس. ادخل بالإيميل والباسورد، أو سيب الباسورد فاضي وهنبعتلك لينك دخول.</p>' +
       (msg ? '<p class="b amber" style="padding:6px 10px;border-radius:9px">' + esc(msg) + '</p>' : '') +
       '<form id="loginForm"><label class="field"><span>الإيميل</span>' +
       '<input name="email" type="email" required dir="ltr" placeholder="name@example.com" autocomplete="email" /></label>' +
-      '<div class="gate-actions"><button class="btn primary" type="submit">ابعتلي لينك الدخول</button>' +
+      '<label class="field"><span>الباسورد (اختياري)</span>' +
+      '<input name="password" type="password" dir="ltr" autocomplete="current-password" /></label>' +
+      '<div class="gate-actions"><button class="btn primary" type="submit">دخول</button>' +
       '<a class="btn ghost" href="/">الموقع العام</a></div></form>';
     $('loginForm').addEventListener('submit', async function (e) {
       e.preventDefault();
-      var email = String(new FormData(e.target).get('email') || '').trim();
+      var fd = new FormData(e.target);
+      var email = String(fd.get('email') || '').trim();
+      var pw = String(fd.get('password') || '');
       var btn = e.target.querySelector('button[type=submit]');
+      if (pw) {
+        btn.disabled = true; btn.textContent = 'بندخّلك…';
+        var pr = await sb.auth.signInWithPassword({ email: email, password: pw });
+        if (pr.error) { btn.disabled = false; btn.textContent = 'دخول'; return gateLogin('الإيميل أو الباسورد غلط.'); }
+        return boot();
+      }
       btn.disabled = true; btn.textContent = 'بنبعت…';
       var res = await sb.auth.signInWithOtp({
         email: email,
@@ -124,9 +134,29 @@
       if (res.error && /redirect/i.test(res.error.message || '')) {
         res = await sb.auth.signInWithOtp({ email: email });
       }
-      btn.disabled = false; btn.textContent = 'ابعتلي لينك الدخول';
+      btn.disabled = false; btn.textContent = 'دخول';
       if (res.error) return toast('مقدرناش نبعت اللينك، جرّب تاني', 'err');
       gateLogin('بعتنالك لينك على ' + email + '. افتحه من نفس المتصفح وهتدخل على طول.');
+    });
+  }
+  function gateSetPassword() {
+    $('gate').hidden = false; $('app').hidden = true;
+    $('gateBody').innerHTML =
+      '<h2>ضبط الباسورد</h2>' +
+      '<p>اختار باسورد (١٠ حروف على الأقل) تدخل بيه اللوحة من غير لينك.</p>' +
+      '<form id="pwForm"><label class="field"><span>الباسورد الجديد</span>' +
+      '<input name="pw" type="password" required minlength="10" dir="ltr" autocomplete="new-password" /></label>' +
+      '<div class="gate-actions"><button class="btn primary" type="submit">احفظ</button>' +
+      '<button class="btn ghost" type="button" id="pwCancel">إلغاء</button></div></form>';
+    $('pwCancel').addEventListener('click', function () { history.replaceState(null, '', location.pathname); boot(); });
+    $('pwForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var pw = String(new FormData(e.target).get('pw') || '');
+      var r = await sb.auth.updateUser({ password: pw });
+      if (r.error) { toast('مقدرناش نحفظ الباسورد: ' + (r.error.message || ''), 'err'); return; }
+      history.replaceState(null, '', location.pathname);
+      toast('الباسورد اتحفظ', 'ok');
+      boot();
     });
   }
   function gateForbidden(me) {
@@ -153,6 +183,19 @@
     $('meName').textContent = name;
     $('meMail').textContent = (state.me && state.me.email) || '';
     $('meAvatar').textContent = name.trim().charAt(0) || 'ق';
+    if (!$('pwLink')) {
+      var pl = document.createElement('a');
+      pl.id = 'pwLink'; pl.href = '#set-password'; pl.textContent = 'ضبط الباسورد';
+      pl.style.cssText = 'font-size:12px;margin-inline-start:10px';
+      pl.addEventListener('click', function (e) { e.preventDefault(); history.replaceState(null, '', '#set-password'); gateSetPassword(); });
+      $('meMail').parentNode.appendChild(pl);
+      var sb2 = document.createElement('button');
+      sb2.id = 'sendQueueBtn'; sb2.type = 'button'; sb2.className = 'btn primary';
+      sb2.textContent = 'ابعت الإيميلات المجهّزة';
+      sb2.addEventListener('click', doSendQueue);
+      var anchor = $('pageSub').parentNode;
+      anchor.appendChild(sb2);
+    }
   }
 
   /* ---------- boot ---------- */
@@ -165,6 +208,7 @@
     if (res.error) { gateError(res.error); return; }
     if (!res.data || !res.data.is_admin) { gateForbidden(res.data); return; }
     state.me = res.data;
+    if (location.hash === '#set-password') { gateSetPassword(); return; }
     showApp();
     await refreshAll();
   }
@@ -556,6 +600,17 @@
     var res = await sb.rpc('admin_queue_matches', { p_request: id });
     if (res.error) { toast('مقدرناش نجهّز الإشعارات', 'err'); return; }
     toast('اتجهز ' + num(res.data) + ' إشعار (لسه ما اتبعتوش)', 'ok');
+    await loadMatches();
+    renderRequests();
+  }
+
+  async function doSendQueue() {
+    var ok = await ask('إرسال الإيميلات', 'هيتبعت دلوقتي إيميل فعلي للمتبرعين المجهّزين على طلبات موثّقة ومفتوحة، بحد أقصى ٢٠ إيميل كل ٢٤ ساعة. متأكد؟', 'ابعت');
+    if (!ok) return;
+    var res = await sb.functions.invoke('send-notifications', { body: {} });
+    if (res.error || !res.data) { toast('الإرسال فشل', 'err'); return; }
+    if (res.data.error) { toast('الإرسال فشل: ' + res.data.error, 'err'); return; }
+    toast('اتبعت ' + num(res.data.sent || 0) + ' إيميل' + (res.data.failed ? '، وفشل ' + num(res.data.failed) : ''), res.data.failed ? 'err' : 'ok');
     await loadMatches();
     renderRequests();
   }
