@@ -129,7 +129,7 @@
     if (ia <= 0) return;
     ctx.save(); ctx.globalAlpha = ia;
     var g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#f6f1ee'); g.addColorStop(1, '#fdeceb');
+    g.addColorStop(0, '#f6f1ee'); g.addColorStop(1, '#f6f1ee');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     var bw = Math.min(W * 0.46, 190), bh = bw * 1.35, bx = (W - bw) / 2, by = H * 0.5 - bh / 2;
     var f = clamp((p - 0.88) / 0.1);
@@ -192,6 +192,12 @@
       }
     }
     var door = hospital(p);
+    var fg = ctx.createLinearGradient(0, 0, 0, H * 0.3);
+    fg.addColorStop(0, '#f6f1ee'); fg.addColorStop(0.65, '#f6f1ee'); fg.addColorStop(1, 'rgba(246,241,238,0)');
+    ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H * 0.3);
+    var bg2 = ctx.createLinearGradient(0, H * 0.82, 0, H);
+    bg2.addColorStop(0, 'rgba(246,241,238,0)'); bg2.addColorStop(1, '#f6f1ee');
+    ctx.fillStyle = bg2; ctx.fillRect(0, H * 0.82, W, H * 0.18);
     // main drop
     var r = Math.min(W, H) * 0.045 + 6;
     var x = W / 2 + (weak || reduced ? 0 : Math.sin(t * 1.3) * 3), y, a = 1, rr = r, trail = 0;
