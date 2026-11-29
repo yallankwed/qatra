@@ -318,11 +318,11 @@ select:focus, input:focus {
 .j-cap.on { opacity: 1; transform: none; }
 .j-cap b { display: block; font-size: 24px; line-height: 1.4; margin-bottom: 8px; }
 .j-cap span { display: block; font-size: 15px; line-height: 1.6; color: rgba(255, 253, 252, .78); }
-.j-dots { position: absolute; inset-inline: 0; bottom: 24px; display: flex; justify-content: center; gap: 8px; }
+.j-dots { position: absolute; inset-inline: 0; bottom: 64px; display: flex; justify-content: center; gap: 8px; }
 .j-dot { width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 253, 252, .28); transition: background .3s ease, width .3s ease; }
 .j-dot.on { background: #fffdfc; width: 24px; }
 .j-skip {
-  position: absolute; inset-inline-start: 16px; bottom: 16px; z-index: 2;
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 2; white-space: nowrap;
   padding: 8px 16px; border-radius: 999px; font-size: 13px; text-decoration: none;
   color: #fffdfc; background: rgba(255, 253, 252, .14); border: 1px solid rgba(255, 253, 252, .28);
 }
