@@ -104,9 +104,10 @@
 <dialog id="authDlg" class="sheet">
   <form method="dialog" id="authForm">
     <h2>تسجيل الدخول</h2>
-    <p class="hint">اكتب إيميلك وهنبعتلك لينك دخول. من غير باسورد.</p>
-    <label class="stack"><span>الإيميل</span><input name="email" type="email" required dir="ltr" placeholder="name@example.com" /></label>
-    <div class="actions"><button class="btn primary" type="submit">ابعتلي اللينك</button><button class="btn ghost" type="button" id="closeAuth">إلغاء</button></div>
+    <p class="hint">ادخل بالإيميل والباسورد. لو مش عايز باسورد، سيبه فاضي وهنبعتلك لينك دخول.</p>
+    <label class="stack"><span>الإيميل</span><input name="email" type="email" required dir="ltr" placeholder="name@example.com" autocomplete="email" /></label>
+    <label class="stack"><span>الباسورد</span><input name="password" type="password" dir="ltr" autocomplete="current-password" /></label>
+    <div class="actions"><button class="btn primary" type="submit">دخول</button><button class="btn ghost" type="button" id="authSignup">حساب جديد</button><button class="btn ghost" type="button" id="closeAuth">إلغاء</button></div>
   </form>
 </dialog>
 <dialog id="pledgeDlg" class="sheet">
