@@ -309,24 +309,23 @@ select:focus, input:focus {
   position: sticky; top: 72px;
   height: calc(100vh - 96px); height: calc(100svh - 96px);
   min-height: 440px; max-height: 760px;
-  border-radius: 24px; overflow: hidden; background: #140c12;
-  box-shadow: 0 16px 40px rgba(28, 26, 26, .22);
+  border-radius: 24px; overflow: hidden; background: transparent;
 }
 .j-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.j-caps { position: absolute; inset-inline: 24px; top: 24px; height: 88px; pointer-events: none; text-align: center; color: #fffdfc; }
+.j-caps { position: absolute; inset-inline: 24px; top: 24px; height: 88px; pointer-events: none; text-align: center; color: var(--ink); }
 .j-cap { position: absolute; inset: 0; opacity: 0; transform: translateY(8px); transition: opacity .35s ease, transform .35s ease; }
 .j-cap.on { opacity: 1; transform: none; }
 .j-cap b { display: block; font-size: 24px; line-height: 1.4; margin-bottom: 8px; }
-.j-cap span { display: block; font-size: 15px; line-height: 1.6; color: rgba(255, 253, 252, .78); }
+.j-cap span { display: block; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
 .j-dots { position: absolute; inset-inline: 0; bottom: 64px; display: flex; justify-content: center; gap: 8px; }
-.j-dot { width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 253, 252, .28); transition: background .3s ease, width .3s ease; }
-.j-dot.on { background: #fffdfc; width: 24px; }
+.j-dot { width: 8px; height: 8px; border-radius: 999px; background: rgba(28, 26, 26, .16); transition: background .3s ease, width .3s ease; }
+.j-dot.on { background: var(--red); width: 24px; }
 .j-skip {
   position: absolute; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 2; white-space: nowrap;
   padding: 8px 16px; border-radius: 999px; font-size: 13px; text-decoration: none;
-  color: #fffdfc; background: rgba(255, 253, 252, .14); border: 1px solid rgba(255, 253, 252, .28);
+  color: var(--ink); background: var(--paper); border: 1px solid var(--line);
 }
-.j-skip:hover { background: rgba(255, 253, 252, .24); }
+.j-skip:hover { background: var(--red-soft); }
 .is-static.journey { height: auto; }
 .is-static .j-stage { position: relative; top: 0; height: 440px; }
 @media (min-width: 720px) {
