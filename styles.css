@@ -358,7 +358,7 @@ select:focus, input:focus {
 .foot .social svg { width: 20px; height: 20px; fill: currentColor; }
 
 /* ---------- professional footer ---------- */
-.foot2 { margin-top: 56px; background: #2e0b0d; color: #f3e7e1; }
+.foot2 { margin-top: 56px; background: var(--sand); color: var(--ink); border-top: 1px solid var(--line); }
 .foot2 .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
 .foot2-grid {
   display: grid;
@@ -368,24 +368,24 @@ select:focus, input:focus {
   padding-bottom: 40px !important;
   align-items: start;
 }
-.foot-logo { display: inline-block; background: var(--cream, #f6efe7); border-radius: 16px; padding: 10px 16px; }
+.foot-logo { display: inline-block; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 10px 16px; }
 .foot-logo .logo { width: 150px; height: auto; display: block; }
-.foot-tag { margin: 18px 0 0; font-size: 14px; line-height: 1.8; color: #d8c4bc; max-width: 30ch; }
+.foot-tag { margin: 18px 0 0; font-size: 14px; line-height: 1.8; color: var(--ink-2); max-width: 30ch; }
 .foot-brand .social { display: flex; gap: 12px; margin-top: 22px; }
 .foot-brand .social a {
   width: 40px; height: 40px; border-radius: 50%;
   display: grid; place-items: center;
-  background: rgba(246, 239, 231, .1); border: 1px solid rgba(246, 239, 231, .16);
-  color: #f6efe7;
+  background: var(--paper); border: 1px solid var(--line);
+  color: var(--red);
   transition: background .15s, transform .15s;
 }
-.foot-brand .social a:hover { background: rgba(246, 239, 231, .2); transform: translateY(-2px); }
+.foot-brand .social a:hover { background: var(--red-soft); border-color: rgba(179, 38, 30, .35); transform: translateY(-2px); }
 .foot-brand .social svg { width: 18px; height: 18px; fill: currentColor; }
 .foot-col h3 {
   margin: 6px 0 18px;
-  font-size: 15px; font-weight: 700; color: #fff;
+  font-size: 15px; font-weight: 700; color: var(--red-dark);
   padding-bottom: 10px;
-  border-bottom: 2px solid rgba(246, 239, 231, .18);
+  border-bottom: 2px solid rgba(140, 29, 24, .28);
   display: inline-block; min-width: 64px;
 }
 .foot-col a, .foot-col .flink {
@@ -393,22 +393,22 @@ select:focus, input:focus {
   background: none; border: 0; padding: 0;
   margin: 0 0 14px;
   font: inherit; font-size: 14px; text-align: right;
-  color: #d8c4bc; text-decoration: none; cursor: pointer;
+  color: var(--ink-2); text-decoration: none; cursor: pointer;
   transition: color .15s;
 }
-.foot-col a:hover, .foot-col .flink:hover { color: #fff; }
+.foot-col a:hover, .foot-col .flink:hover { color: var(--red-dark); }
 .foot-contact { display: grid; gap: 28px; align-content: start; }
 .contact-card {
   display: flex !important; flex-direction: row; align-items: center; gap: 14px;
-  background: rgba(246, 239, 231, .07);
-  border: 1px solid rgba(246, 239, 231, .14);
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 14px 16px;
   margin: 0 !important;
   direction: rtl;
   transition: background .15s, border-color .15s;
 }
-.contact-card:hover { background: rgba(246, 239, 231, .13); border-color: rgba(246, 239, 231, .3); }
+.contact-card:hover { border-color: rgba(179, 38, 30, .4); box-shadow: 0 6px 16px -10px rgba(140, 29, 24, .35); }
 .cc-ic {
   flex: none; width: 42px; height: 42px; border-radius: 12px;
   background: var(--red, #b3261e); color: #fff;
@@ -417,15 +417,15 @@ select:focus, input:focus {
 .cc-ic svg { width: 20px; height: 20px; fill: currentColor; }
 .cc-ic.wa { background: #1f8a4c; }
 .cc-t { display: grid; gap: 2px; text-align: right; }
-.cc-t small { font-size: 12px; color: #c9a9a2; }
-.cc-t b { font-size: 15px; color: #fff; font-weight: 700; letter-spacing: .3px; }
-.foot-base { border-top: 1px solid rgba(246, 239, 231, .12); }
+.cc-t small { font-size: 12px; color: var(--ink-2); }
+.cc-t b { font-size: 15px; color: var(--ink); font-weight: 700; letter-spacing: .3px; }
+.foot-base { border-top: 1px solid var(--line); }
 .foot-base-in {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
   padding-top: 20px !important; padding-bottom: 22px !important;
-  font-size: 13px; color: #c9a9a2;
+  font-size: 13px; color: var(--ink-2);
 }
-.dev-credit b { color: #f6efe7; font-weight: 600; }
+.dev-credit b { color: var(--red-dark); font-weight: 600; }
 @media (max-width: 900px) {
   .foot2-grid { grid-template-columns: 1fr 1fr; gap: 28px; padding-top: 36px !important; }
   .foot-brand { grid-column: 1 / -1; }
