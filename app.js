@@ -411,3 +411,81 @@ async function loadSocialLinks() {
   } catch (e) { /* لو الشبكة وقعت، الفوتر يفضل من غير أيقونات */ }
 }
 loadSocialLinks();
+
+/* ---- install prompt (PWA) ---- */
+(function () {
+  var DISMISS_KEY = 'munqez-install-dismissed';
+  var deferredPrompt = null;
+  var card = null;
+
+  function isIos() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+  function dismissedRecently() {
+    try {
+      var t = Number(localStorage.getItem(DISMISS_KEY) || 0);
+      return t && (Date.now() - t) < 7 * 24 * 60 * 60 * 1000; /* أسبوع */
+    } catch (e) { return false; }
+  }
+
+  function showCard(mode) {
+    if (card || dismissedRecently() || isStandalone()) return;
+    card = document.createElement('div');
+    card.className = 'install-card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-label', 'تثبيت تطبيق منقذ');
+    var text = mode === 'ios'
+      ? 'على الآيفون: من سفاري دوس مشاركة وبعدين «إضافة إلى الشاشة الرئيسية»'
+      : 'ثبّته على موبايلك ووصّل ليه بسرعة من الشاشة الرئيسية';
+    card.innerHTML =
+      '<img src="./icon-96.png" width="44" height="44" alt="" />' +
+      '<div class="install-text"><b>ثبّت تطبيق منقذ</b><span>' + text + '</span></div>' +
+      '<div class="install-actions">' +
+      (mode === 'ios'
+        ? '<button type="button" class="install-dismiss">فهمت</button>'
+        : '<button type="button" class="install-go">تثبيت</button>' +
+          '<button type="button" class="install-dismiss">ليس دلوقتي</button>') +
+      '</div>';
+    document.body.appendChild(card);
+    requestAnimationFrame(function () { card.classList.add('show'); });
+
+    card.querySelector('.install-dismiss').addEventListener('click', function () { closeCard(true); });
+    var go = card.querySelector('.install-go');
+    if (go) go.addEventListener('click', function () {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.finally(function () {
+        deferredPrompt = null;
+        closeCard(false);
+      });
+    });
+  }
+
+  function closeCard(remember) {
+    if (remember) { try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {} }
+    if (!card) return;
+    card.classList.remove('show');
+    var c = card;
+    card = null;
+    setTimeout(function () { c.remove(); }, 250);
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    showCard('android');
+  });
+
+  window.addEventListener('appinstalled', function () {
+    deferredPrompt = null;
+    closeCard(false);
+  });
+
+  /* iOS مبيطلعش beforeinstallprompt — نوريه الطريقة لواقفة */
+  if (isIos() && !isStandalone()) {
+    window.addEventListener('load', function () {
+      setTimeout(function () { showCard('ios'); }, 2500);
+    });
+  }
+})();
