@@ -470,10 +470,17 @@ select:focus, input:focus {
 }
 
 /* homepage counters */
-.hero-stats { display: flex; gap: 28px; margin-top: 14px; }
-.hstat { display: grid; gap: 2px; }
-.hstat b { font-size: 24px; color: var(--red, #8f1d22); line-height: 1.1; }
-.hstat span { font-size: 13px; color: var(--ink-2, #5b5148); }
+.hero-stats { display: flex; margin-top: 28px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 24px 0; }
+.hstat { flex: 1; text-align: center; padding: 0 20px; }
+.hstat + .hstat { border-inline-start: 1px solid var(--line); }
+.hstat b { display: block; font-size: 40px; font-weight: 700; color: var(--red); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.hstat span { display: block; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+@media (max-width: 719px) {
+  .hero-stats { padding: 16px 0; }
+  .hstat { padding: 0 10px; }
+  .hstat b { font-size: 26px; }
+  .hstat span { font-size: 12px; }
+}
 
 /* donor personal link box */
 .linkbox { background: #faf5ec; border: 1px solid #e6dcc8; border-radius: 10px; padding: 10px 12px; word-break: break-all; font-size: 13px; text-align: left; }
