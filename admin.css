@@ -913,3 +913,19 @@ body { background: var(--cream) !important; }
   .side .side-links .linkbtn { font-size: 13px; padding: 8px 10px; }
   .side .side-links .linkbtn svg { width: 16px; height: 16px; }
 }
+
+/* ---------- edit grids + staff table ---------- */
+.edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; padding-top: 16px; }
+.edit-grid .wide { grid-column: 1 / -1; }
+.edit-grid .sheet-actions { justify-content: flex-start; padding: 6px 0 0; }
+.staff-head, .staff-row { display: grid; grid-template-columns: 1.2fr 1.4fr 130px 90px 56px; gap: 12px; align-items: center; }
+.staff-head { padding: 10px 14px; font-size: 12px; color: var(--ink-3, #8a8284); border-bottom: 1px solid var(--line, #e9e3e0); }
+.staff-row { padding: 12px 14px; border-bottom: 1px solid var(--line, #e9e3e0); }
+.staff-row:last-child { border-bottom: 0; }
+.staff-role { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--line, #e9e3e0); background: var(--paper, #fffdfc); color: var(--ink, #1c1a1a); }
+#staffPanel { margin-bottom: 28px; }
+@media (max-width: 760px) {
+  .edit-grid { grid-template-columns: 1fr; }
+  .staff-head { display: none; }
+  .staff-row { grid-template-columns: 1fr; gap: 6px; }
+}
