@@ -518,3 +518,4 @@ select:focus, input:focus {
 .foot-contact .social a { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); border: 1px solid var(--line); color: var(--red); transition: background .15s, transform .15s; }
 .foot-contact .social a:hover { background: var(--red-soft); border-color: rgba(179,38,30,.35); transform: translateY(-2px); }
 .foot-contact .social svg { width: 18px; height: 18px; fill: currentColor; }
+.hero-stats[hidden] { display: none; }
