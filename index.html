@@ -156,8 +156,8 @@
     <nav class="foot-col" aria-label="الموقع">
       <h3>الموقع</h3>
       <a href="./">الرئيسية</a>
-      <a href="#requests">شوف الطلبات</a>
-      <a href="#journey">رحلة القطرة</a>
+      <a href="./#requests">شوف الطلبات</a>
+      <a href="./#journey">رحلة القطرة</a>
       <a href="eligibility.html">شروط التبرع</a>
       <a href="feedback.html">اقتراح أو مشكلة</a>
       <a href="terms.html">شروط الاستخدام</a>
@@ -165,9 +165,9 @@
     </nav>
     <nav class="foot-col" aria-label="إجراءات سريعة">
       <h3>إجراءات سريعة</h3>
-      <button class="flink" type="button" data-foot="openForm">اطلب دم</button>
-      <button class="flink" type="button" data-foot="authBtn">كن متبرع</button>
-      <button class="flink" type="button" data-foot="authBtn">دخول</button>
+      <a class="flink" href="#form">اطلب دم</a>
+      <a class="flink" href="#donor">كن متبرع</a>
+      <a class="flink" href="#auth">دخول</a>
     </nav>
     <div class="foot-col foot-contact">
       <h3>تواصل معانا</h3>
@@ -301,9 +301,17 @@
     return VIEWS[location.hash] || HOME;
   }
   function sync() { apply(current()); }
-  window.addEventListener('hashchange', sync);
+  var OPENERS = { '#form': 'openForm', '#donor': 'donorBtn', '#auth': 'authBtn' };
+  function openFromHash() {
+    var id = OPENERS[location.hash];
+    if (!id) return;
+    var b = document.getElementById(id);
+    if (b) b.click();
+  }
+  window.addEventListener('hashchange', function () { sync(); openFromHash(); });
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['open'], subtree: true });
   sync();
+  openFromHash();
 })();
 </script>
 </body>
