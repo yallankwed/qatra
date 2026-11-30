@@ -1,4 +1,4 @@
-/* ============ Dam Masr admin dashboard ============ */
+/* ============ Munqez admin dashboard ============ */
 (function () {
   'use strict';
 
@@ -171,7 +171,7 @@
     $('gate').hidden = false; $('app').hidden = true;
     $('gateBody').innerHTML =
       '<h2>الحساب ده مش أدمن</h2>' +
-      '<p>دخلت بحساب <b dir="ltr">' + esc((me && me.email) || '') + '</b> ومفيش صلاحية إدارة على دم مصر.</p>' +
+      '<p>دخلت بحساب <b dir="ltr">' + esc((me && me.email) || '') + '</b> ومفيش صلاحية إدارة على منقذ.</p>' +
       '<div class="gate-actions"><button class="btn ghost" id="gateOut" type="button">خروج ودخول بحساب تاني</button>' +
       '<a class="btn ghost" href="/">الموقع العام</a></div>';
     $('gateOut').addEventListener('click', function () { sb.auth.signOut(); });
@@ -1018,7 +1018,7 @@
         '<small><span class="cell-phone" style="display:inline">' + esc(p.donor_phone || '') + '</span>' +
         (p.donor_gov ? ' · ' + esc(p.donor_gov) : '') + ' · ' + ago(p.created_at) + '</small></div>' +
         '<span class="' + badge + '">' + esc(PLEDGE[p.status] || p.status) + '</span>' +
-        (p.donor_phone ? '<a class="btn tiny" href="' + waLink(p.donor_phone, 'السلام عليكم، بخصوص طلب الدم على دم مصر.') + '" target="_blank" rel="noopener">واتساب</a>' : '') +
+        (p.donor_phone ? '<a class="btn tiny" href="' + waLink(p.donor_phone, 'السلام عليكم، بخصوص طلب الدم على منقذ.') + '" target="_blank" rel="noopener">واتساب</a>' : '') +
         (canMod() && p.status !== 'donated' ? '<button class="btn tiny" data-pledge="' + esc(p.response_id) + '" data-pstatus="donated">تبرّع</button>' : '') +
         '</div>';
     }).join('');
