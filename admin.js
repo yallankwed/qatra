@@ -195,7 +195,7 @@
       var pl = document.createElement('a');
       pl.id = 'pwLink'; pl.href = '#set-password'; pl.textContent = 'ضبط الباسورد';
       pl.style.cssText = 'font-size:12px;margin-inline-start:10px';
-      pl.addEventListener('click', function (e) { e.preventDefault(); history.replaceState(null, '', '#set-password'); gateSetPassword(); });
+      pl.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); history.replaceState(null, '', '#set-password'); gateSetPassword(); });
       $('meMail').parentNode.appendChild(pl);
       var roleChip = document.createElement('span');
       roleChip.className = 'b ' + (isAdmin() ? 'red' : state.me.role === 'moderator' ? 'amber' : 'outline');
@@ -296,13 +296,13 @@
   }
 
   /* ---------- nav ---------- */
-  var TITLES = { overview: 'نظرة عامة', requests: 'الطلبات', review: 'المراجعة', people: 'الأشخاص', social: 'السوشيال' };
+  var TITLES = { overview: 'نظرة عامة', requests: 'الطلبات', review: 'المراجعة', people: 'الأشخاص', social: 'السوشيال', account: 'حسابي' };
   function setView(v) {
     state.view = v;
     document.querySelectorAll('.nav-item').forEach(function (b) {
       b.classList.toggle('is-on', b.getAttribute('data-view') === v);
     });
-    ['overview', 'requests', 'review', 'people', 'social'].forEach(function (k) {
+    ['overview', 'requests', 'review', 'people', 'social', 'account'].forEach(function (k) {
       $('view-' + k).hidden = k !== v;
     });
     $('pageTitle').textContent = TITLES[v];
@@ -311,8 +311,58 @@
       loadPeople();
     }
     if (v === 'social' && !state.loadedSocial) loadSocial();
+    if (v === 'account') loadAccount();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+  $('meChip').addEventListener('click', function () { setView('account'); });
+
+  /* ---------- my account ---------- */
+  async function loadAccount() {
+    var f = $('acctProfileForm');
+    f.full_name.value = (state.me && state.me.full_name) || '';
+    $('acctEmail').textContent = (state.me && state.me.email) || '';
+    f.phone.value = '';
+    var r = await sb.from('profiles').select('phone').eq('id', state.me.id).single();
+    if (!r.error && r.data) f.phone.value = r.data.phone || '';
+  }
+  $('acctProfileForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    var name = String(fd.get('full_name') || '').trim();
+    var phone = String(fd.get('phone') || '').trim();
+    if (!name) { toast('اكتب الاسم', 'err'); return; }
+    if (phone && !/^01[0-9]{9}$/.test(phone)) { toast('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01', 'err'); return; }
+    var r = await sb.from('profiles').update({ full_name: name, phone: phone || null }).eq('id', state.me.id);
+    if (r.error) { toast('مقدرناش نحفظ البيانات: ' + (r.error.message || ''), 'err'); return; }
+    state.me.full_name = name;
+    $('meName').textContent = name;
+    $('meAvatar').textContent = name.trim().charAt(0) || 'ق';
+    toast('بياناتك اتحفظت', 'ok');
+  });
+  $('acctEmailForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var email = String(new FormData(e.target).get('email') || '').trim();
+    if (!email) return;
+    var r = await sb.auth.updateUser({ email: email });
+    if (r.error) { toast('مقدرناش نغيّر الإيميل: ' + (r.error.message || ''), 'err'); return; }
+    e.target.reset();
+    toast('بعّتنا لينك تأكيد على الإيميل الجديد. التغيير بيتم بعد ما تدوس عليه', 'ok');
+  });
+  $('acctPwForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    var cur = String(fd.get('cur') || '');
+    var pw = String(fd.get('pw') || '');
+    var pw2 = String(fd.get('pw2') || '');
+    if (pw.length < 8) { toast('الباسورد الجديد لازم يكون ٨ حروف على الأقل', 'err'); return; }
+    if (pw !== pw2) { toast('الباسورد الجديد مش مطابق للتأكيد', 'err'); return; }
+    var chk = await sb.auth.signInWithPassword({ email: state.me.email, password: cur });
+    if (chk.error) { toast('الباسورد الحالي غلط', 'err'); return; }
+    var r = await sb.auth.updateUser({ password: pw });
+    if (r.error) { toast('مقدرناش نحفظ الباسورد: ' + (r.error.message || ''), 'err'); return; }
+    e.target.reset();
+    toast('الباسورد اتغيّر', 'ok');
+  });
   document.querySelectorAll('.nav-item').forEach(function (b) {
     b.addEventListener('click', function () { setView(b.getAttribute('data-view')); });
   });

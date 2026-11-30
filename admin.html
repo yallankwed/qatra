@@ -62,10 +62,10 @@
       </button>
     </nav>
     <div class="side-foot">
-      <div class="me">
+      <button class="me" id="meChip" type="button" title="حسابي">
         <span class="avatar" id="meAvatar">ق</span>
         <div class="me-text"><strong id="meName">—</strong><small id="meMail" dir="ltr">—</small></div>
-      </div>
+      </button>
       <div class="side-links">
         <a href="/" target="_blank" rel="noopener">الموقع العام</a>
         <button id="logoutBtn" class="linkbtn" type="button">خروج</button>
@@ -187,6 +187,38 @@
       </section>
       <p class="result-line" id="peopleCount"></p>
       <div id="peopleBody" class="table-wrap"></div>
+    </section>
+
+    <!-- my account -->
+    <section id="view-account" class="view" hidden>
+      <div class="acct-grid">
+        <section class="panel">
+          <div class="panel-head"><h2>بياناتي</h2></div>
+          <form id="acctProfileForm" class="acct-form">
+            <label class="field"><span>الاسم (بيظهر في قايمة الفريق)</span><input name="full_name" required maxlength="80" /></label>
+            <label class="field"><span>رقم الموبايل</span><input name="phone" dir="ltr" maxlength="11" inputmode="numeric" placeholder="01xxxxxxxxx" /></label>
+            <div class="acct-actions"><button class="btn primary" type="submit">احفظ البيانات</button></div>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>الإيميل</h2></div>
+          <p class="muted small acct-note">الإيميل الحالي: <b id="acctEmail" dir="ltr"></b></p>
+          <form id="acctEmailForm" class="acct-form">
+            <label class="field"><span>الإيميل الجديد</span><input name="email" type="email" required dir="ltr" autocomplete="email" /></label>
+            <p class="muted small acct-note">بعد الحفظ هيوصل لينك تأكيد على الإيميل الجديد، والتغيير مش بيتم غير لما تدوس عليه.</p>
+            <div class="acct-actions"><button class="btn primary" type="submit">غيّر الإيميل</button></div>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>الباسورد</h2></div>
+          <form id="acctPwForm" class="acct-form">
+            <label class="field"><span>الباسورد الحالي</span><input name="cur" type="password" required dir="ltr" autocomplete="current-password" /></label>
+            <label class="field"><span>الباسورد الجديد (٨ حروف على الأقل)</span><input name="pw" type="password" required minlength="8" dir="ltr" autocomplete="new-password" /></label>
+            <label class="field"><span>تأكيد الباسورد الجديد</span><input name="pw2" type="password" required minlength="8" dir="ltr" autocomplete="new-password" /></label>
+            <div class="acct-actions"><button class="btn primary" type="submit">غيّر الباسورد</button></div>
+          </form>
+        </section>
+      </div>
     </section>
   </main>
 </div>
