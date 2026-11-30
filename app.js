@@ -29,6 +29,8 @@ const sb = (window.supabase && window.supabase.createClient) ? window.supabase.c
 let requests = [];
 let online = false;
 let session = null;
+let sessionReadyResolve;
+const sessionReady = new Promise((res) => { sessionReadyResolve = res; });
 let mine = [];
 
 function seedLocal() {
@@ -153,7 +155,7 @@ function toast(msg) {
 
 // ---------- auth ----------
 function renderAuth() {
-  el.authBtn.textContent = session ? 'خروج' : 'دخول';
+  el.authBtn.textContent = session ? 'حسابي' : 'دخول';
   renderMine();
   renderAdminLink();
 }
@@ -172,7 +174,8 @@ async function renderAdminLink() {
 
 el.authBtn.addEventListener('click', async () => {
   if (!sb) return toast('الخدمة مش متاحة دلوقتي');
-  if (session) { await sb.auth.signOut(); return; }
+  await sessionReady; // wait for the session check so a click during load never shows the login form to a signed-in user
+  if (session) { location.href = 'admin.html'; return; }
   el.authDlg.showModal();
 });
 $('closeAuth').addEventListener('click', () => el.authDlg.close());
@@ -370,6 +373,7 @@ async function loadStats() {
 loadStats();
   if (sb) {
     try { ({ data: { session } } = await sb.auth.getSession()); } catch (e) {}
+    sessionReadyResolve();
     sb.auth.onAuthStateChange((_ev, s) => { session = s; renderAuth(); });
   }
   await loadRequests();
