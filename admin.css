@@ -575,3 +575,37 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .sw input:checked + .sw-track::after { transform: translateX(-18px); }
 .sw input:focus-visible + .sw-track { outline: 2px solid var(--red); outline-offset: 2px; }
 .sw-label { font-size: 13px; color: var(--ink-2); }
+
+/* ---------- compact social rows (desktop single line) ---------- */
+.social-form { gap: 0 !important; }
+.social-row {
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 20px !important;
+  min-height: 60px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.social-row:last-child { border-bottom: none; }
+.social-row .social-name { flex: none; width: 132px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.soc-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.soc-url:focus { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+.social-row .sw { padding-bottom: 0 !important; flex: none; }
+@media (max-width: 900px) {
+  .social-row { flex-wrap: wrap !important; gap: 10px !important; padding: 14px 0; }
+  .social-row .social-name { width: 100%; }
+  .soc-url { flex: 1 1 60%; }
+}

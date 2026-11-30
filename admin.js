@@ -335,7 +335,7 @@
       var r = byKey[p.key] || {};
       return '<div class="social-row">' +
         '<div class="social-name"><span class="social-ic" data-p="' + p.key + '"></span><span>' + p.label + '</span></div>' +
-        '<label class="field grow"><span>اللينك</span><input type="text" dir="ltr" id="soc-' + p.key + '" value="' + esc(r.url || '') + '" placeholder="https://" /></label>' +
+        '<input class="soc-url" type="text" dir="ltr" id="soc-' + p.key + '" value="' + esc(r.url || '') + '" placeholder="https://" aria-label="لينك ' + esc(p.label) + '" />' +
         '<label class="sw"><input type="checkbox" id="soc-on-' + p.key + '"' + (r.enabled ? ' checked' : '') + ' /><span class="sw-track"></span><span class="sw-label">ظاهر في الموقع</span></label>' +
         '</div>';
     }).join('');
