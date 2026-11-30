@@ -44,7 +44,7 @@ body {
   gap: 12px;
   padding: 12px 0;
 }
-.brand { display: flex; align-items: center; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
 .brand strong { display: block; font-size: 20px; line-height: 1.2; }
 .brand small { display: block; color: var(--ink-2); font-size: 12px; }
 .brand img.logo { height: 54px; width: auto; flex: none; }
