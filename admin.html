@@ -215,7 +215,6 @@
 <dialog id="editReqDlg" class="sheet">
   <div class="sheet-head">
     <div><h2>تعديل الطلب</h2><p class="muted small">غيّر أي حقل واحفظ. التعديل بيظهر على طول.</p></div>
-    <button class="btn ghost small" id="editReqClose" type="button">إلغاء</button>
   </div>
   <form id="editReqForm" class="edit-grid">
     <input type="hidden" name="req_id" />
@@ -229,6 +228,7 @@
     <label class="sw wide"><input type="checkbox" name="urgent" /><span class="sw-track"></span><span class="sw-label">حالة عاجلة</span></label>
     <div class="sheet-actions wide">
       <button class="btn primary" type="submit">احفظ التعديل</button>
+      <button class="btn ghost" id="editReqClose" type="button">إلغاء</button>
     </div>
   </form>
 </dialog>
@@ -237,7 +237,6 @@
 <dialog id="donorDlg" class="sheet">
   <div class="sheet-head">
     <div><h2>تعديل بيانات المتبرع</h2><p class="muted small" id="donorSub"></p></div>
-    <button class="btn ghost small" id="donorClose" type="button">إلغاء</button>
   </div>
   <form id="donorForm" class="edit-grid">
     <input type="hidden" name="user_id" />
@@ -250,6 +249,7 @@
     <label class="sw wide"><input type="checkbox" name="available" /><span class="sw-track"></span><span class="sw-label">متاح للتبرع</span></label>
     <div class="sheet-actions wide">
       <button class="btn primary" type="submit">احفظ التعديل</button>
+      <button class="btn ghost" id="donorClose" type="button">إلغاء</button>
     </div>
   </form>
 </dialog>

@@ -162,7 +162,10 @@ svg { display: block; }
 .ico { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- kpis ---------- */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 20px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+@media (min-width: 1500px) {
+  .kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
 .kpi {
   position: relative; overflow: hidden;
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--r);
