@@ -47,7 +47,7 @@ body {
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand strong { display: block; font-size: 20px; line-height: 1.2; }
 .brand small { display: block; color: var(--ink-2); font-size: 12px; }
-.brand img.logo { width: 34px; height: 34px; object-fit: contain; flex: none; }
+.brand img.logo { height: 54px; width: auto; flex: none; }
 
 /* ---------- hero ---------- */
 .intro { padding: 28px 0 10px; display: grid; gap: 4px; }
