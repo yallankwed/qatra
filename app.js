@@ -125,6 +125,9 @@ function render() {
   `).join('');
 
   el.empty.hidden = rows.length > 0;
+  el.empty.textContent = requests.length
+    ? 'مفيش طلبات مطابقة للفلتر ده. جرّب محافظة تانية أو شيل الفلتر.'
+    : 'لسه مفيش طلبات منشورة على المنصة. أول ما حد يطلب دم هيظهر هنا فورًا — ولو انت محتاج، دوس «اطلب دم».';
 }
 
 function toast(msg) {
@@ -347,6 +350,14 @@ el.form.addEventListener('submit', async (e) => {
 })();
 
 /* ---------- لينكات السوشيال في الفوتر ---------- */
+// footer quick-action buttons reuse the header dialog openers
+document.querySelectorAll('[data-foot]').forEach((b) => {
+  b.addEventListener('click', () => {
+    const t = document.getElementById(b.getAttribute('data-foot'));
+    if (t) t.click();
+  });
+});
+
 async function loadSocialLinks() {
   const box = document.getElementById('socialLinks');
   if (!box || !sb || !window.SOCIAL_META) return;
