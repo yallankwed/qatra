@@ -1,12 +1,17 @@
 {
+ "id": "./",
  "name": "منقذ",
  "short_name": "منقذ",
+ "description": "منقذ — توصيل محتاج الدم بأقرب متبرع",
  "lang": "ar",
  "dir": "rtl",
  "start_url": "./",
+ "scope": "./",
  "display": "standalone",
- "background_color": "#f6f1ee",
- "theme_color": "#b3122a",
+ "orientation": "portrait",
+ "background_color": "#ffffff",
+ "theme_color": "#c4060a",
+ "categories": ["medical", "health"],
  "icons": [
   {
    "src": "icon-192.png",
