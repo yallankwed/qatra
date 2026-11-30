@@ -10,10 +10,9 @@
   var dots = [].slice.call(sec.querySelectorAll('.j-dot'));
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
-  if (reduced) sec.classList.add('is-static');
 
   var W = 0, H = 0, dpr = 1, layers = [], stars = [];
-  var target = reduced ? 0.97 : 0, cur = target, raf = 0, visible = true, idleT = 0;
+  var target = 0, cur = target, raf = 0, visible = true, idleT = 0;
 
   function rng(seed) {
     return function () {
@@ -58,7 +57,7 @@
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     build();
-    target = reduced ? 0.97 : progress();
+    target = progress();
     cur = target;
     req();
   }
@@ -131,7 +130,7 @@
     var g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#f6f1ee'); g.addColorStop(1, '#f6f1ee');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    var bw = Math.min(W * 0.46, 190), bh = bw * 1.35, bx = (W - bw) / 2, by = H * 0.5 - bh / 2;
+    var bw = Math.min(W * 0.46, 190), bh = bw * 1.35, bx = (W - bw) / 2, by = Math.max(H * 0.55 - bh / 2, 154);
     var f = clamp((p - 0.88) / 0.1);
     // hanger + tube
     ctx.strokeStyle = 'rgba(92,85,87,.55)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
@@ -215,7 +214,6 @@
 
   function upd(p) {
     var idx = p < 0.25 ? 0 : p < 0.55 ? 1 : p < 0.82 ? 2 : 3;
-    if (reduced) idx = 3;
     caps.forEach(function (c, i) { c.classList.toggle('on', i === idx); });
     dots.forEach(function (d, i) { d.classList.toggle('on', i <= idx); });
   }
@@ -230,7 +228,7 @@
   }
   function req() { if (!raf) raf = requestAnimationFrame(tick); }
 
-  window.addEventListener('scroll', function () { if (!reduced) { target = progress(); req(); } }, { passive: true });
+  window.addEventListener('scroll', function () { target = progress(); req(); }, { passive: true });
   window.addEventListener('resize', resize);
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) req(); }, { rootMargin: '80px' }).observe(sec);
