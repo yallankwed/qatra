@@ -1,0 +1,8 @@
+# دم مصر — robots
+# Base URL lives in index.html's canonical tag; update the Sitemap line with it on a domain move.
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+
+Sitemap: https://dammasr.pages.dev/sitemap.xml

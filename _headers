@@ -1,0 +1,7 @@
+# Cloudflare Pages headers
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin.html
+  X-Robots-Tag: noindex, nofollow
+/og.png
+  Cache-Control: public, max-age=604800
