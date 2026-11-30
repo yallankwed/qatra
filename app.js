@@ -85,6 +85,11 @@ function waLink(phone, text) {
 
 function compatible(blood) { return CAN_RECEIVE[blood] || []; }
 
+function unitsLabel(u) {
+  const n = Math.max(1, Number(u) || 1);
+  return n === 1 ? 'وحدة واحدة' : n === 2 ? 'وحدتين' : n <= 10 ? `${n} وحدات` : `${n} وحدة`;
+}
+
 function render() {
   const b = el.fBlood.value;
   const g = el.fGov.value;
@@ -107,6 +112,7 @@ function render() {
       <p>${esc(r.note || 'محتاج متبرع')} — ${esc(r.patient_name)}</p>
       <div class="meta">
         <span>${esc(r.gov)}</span>
+        <span>${unitsLabel(r.units)}</span>
         <span>${ago(r.ts)}</span>
         ${r.is_demo ? '<span class="badge-demo">تجريبي</span>' : r.verified ? '<span class="badge-ver">موثّق</span>' : '<span class="badge-unv">غير موثّق</span>'}
       </div>
@@ -327,6 +333,7 @@ el.form.addEventListener('submit', async (e) => {
     hospital: String(f.get('hospital')).slice(0, 120),
     note: String(f.get('note') || '').slice(0, 200),
     urgent: f.get('urgent') === 'on',
+    units: Math.min(50, Math.max(1, parseInt(f.get('units'), 10) || 1)),
   });
   if (error) return toast('مقدرناش ننشر الطلب، جرّب تاني');
   el.dialog.close();

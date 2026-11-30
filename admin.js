@@ -9,7 +9,8 @@
   var BLOODS = ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'];
   var GOVS = ['القاهرة', 'الجيزة', 'الإسكندرية', 'الدقهلية', 'الشرقية', 'المنيا', 'أسيوط', 'سوهاج', 'أسوان'];
   var STATUS = { open: 'مفتوح', fulfilled: 'مكتمل', expired: 'منتهي', cancelled: 'ملغي' };
-  var ROLE = { admin: 'أدمن', requester: 'طالب دم', donor: 'متبرع' };
+  var ROLE = { admin: 'مدير', moderator: 'مشرف', viewer: 'مشاهد', requester: 'طالب دم', donor: 'متبرع' };
+  var STAFF_ROLES = ['admin', 'moderator', 'viewer'];
   var PLEDGE = { pledged: 'متعهد', donated: 'تبرّع', cancelled: 'ملغي' };
 
   var state = {
@@ -40,6 +41,10 @@
     var d = Math.round(h / 24);
     if (d < 30) return 'من ' + d + ' يوم';
     return 'من ' + Math.round(d / 30) + ' شهر';
+  }
+  function unitsLabel(u) {
+    var n = Math.max(1, Number(u) || 1);
+    return n === 1 ? 'وحدة واحدة' : n === 2 ? 'وحدتين' : n <= 10 ? n + ' وحدات' : n + ' وحدة';
   }
   function fmtDate(ts) {
     try {
@@ -177,6 +182,9 @@
     $('gateRetry').addEventListener('click', boot);
   }
 
+  function canMod() { return state.me && (state.me.role === 'admin' || state.me.role === 'moderator'); }
+  function isAdmin() { return state.me && state.me.role === 'admin'; }
+
   function showApp() {
     $('gate').hidden = true; $('app').hidden = false;
     var name = (state.me && state.me.full_name) || 'أدمن';
@@ -189,6 +197,16 @@
       pl.style.cssText = 'font-size:12px;margin-inline-start:10px';
       pl.addEventListener('click', function (e) { e.preventDefault(); history.replaceState(null, '', '#set-password'); gateSetPassword(); });
       $('meMail').parentNode.appendChild(pl);
+      var roleChip = document.createElement('span');
+      roleChip.className = 'b ' + (isAdmin() ? 'red' : state.me.role === 'moderator' ? 'amber' : 'outline');
+      roleChip.style.cssText = 'font-size:11px;margin-inline-start:8px';
+      roleChip.textContent = ROLE[state.me.role] || state.me.role;
+      $('meMail').parentNode.appendChild(roleChip);
+      if (!isAdmin()) {
+        var socNav = document.querySelector('.nav-item[data-view="social"]');
+        if (socNav) socNav.hidden = true;
+      }
+      if (!isAdmin()) return;
       var sb2 = document.createElement('button');
       sb2.id = 'sendQueueBtn'; sb2.type = 'button'; sb2.className = 'btn primary';
       sb2.textContent = 'ابعت الإيميلات المجهّزة';
@@ -206,7 +224,7 @@
     if (!session) { gateLogin(); return; }
     var res = await sb.rpc('admin_me');
     if (res.error) { gateError(res.error); return; }
-    if (!res.data || !res.data.is_admin) { gateForbidden(res.data); return; }
+    if (!res.data || !(res.data.is_staff || res.data.is_admin)) { gateForbidden(res.data); return; }
     state.me = res.data;
     if (location.hash === '#set-password') { gateSetPassword(); return; }
     showApp();
@@ -273,6 +291,7 @@
     state.people = Array.isArray(res.data) ? res.data : [];
     state.loadedPeople = true;
     renderPeople();
+    loadStaff();
     return true;
   }
 
@@ -517,18 +536,21 @@
         (r.is_demo ? '<span class="b demo">تجريبي</span>' : '') + reportBadge(r) + '</div></div>' +
         '<div class="cell-name" data-label="المريض"><strong>' + esc(r.patient_name) + '</strong>' +
         '<small>' + ago(r.created_at) + (r.requester_email ? ' · ' + esc(r.requester_email) : '') + '</small></div>' +
-        '<div data-label="الفصيلة"><span class="b blood">' + esc(r.blood_type) + '</span></div>' +
+        '<div data-label="الفصيلة"><span class="b blood">' + esc(r.blood_type) + '</span>' +
+        '<small class="muted" style="display:block">' + esc(unitsLabel(r.units)) + '</small></div>' +
         '<div data-label="المحافظة">' + esc(r.gov) + '</div>' +
         '<div data-label="المستشفى" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.hospital) + '</div>' +
         '<div data-label="الجوال">' + phone + '</div>' +
         '<div data-label="تعهدات"><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="b outline">' + num(r.pledges) + '</span>' + matchBadge(r) + '</div></div>' +
         '<div class="cell-date" data-label="التاريخ">' + fmtDate(r.created_at) + '</div>' +
         '<div class="row-actions">' +
-        '<button class="iconbtn ' + (r.verified ? 'no' : 'ok') + '" data-verify="' + esc(r.id) + '" title="' + (r.verified ? 'إلغاء التوثيق' : 'توثيق الطلب') + '">' +
+        (canMod() ? '<button class="iconbtn ' + (r.verified ? 'no' : 'ok') + '" data-verify="' + esc(r.id) + '" title="' + (r.verified ? 'إلغاء التوثيق' : 'توثيق الطلب') + '">' +
         '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="' + (r.verified ? 'M9 15l6-6' : 'M9 12l2 2 4-4') + '"/></svg></button>' +
+        '<button class="iconbtn" data-edit="' + esc(r.id) + '" title="تعديل بيانات الطلب">' +
+        '<svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 00-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></svg></button>' : '') +
         '<button class="iconbtn" data-pledges="' + esc(r.id) + '" title="المتبرعون">' +
         '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><path d="M16 5.5a3 3 0 010 5.8"/></svg></button>' +
-        (r.verified && r.status === 'open' && state.matches[r.id] && state.matches[r.id].matches > 0 ?
+        (isAdmin() && r.verified && r.status === 'open' && state.matches[r.id] && state.matches[r.id].matches > 0 ?
           '<button class="iconbtn" data-queue="' + esc(r.id) + '" title="جهّز إشعارات المتبرعين المناسبين (من غير إرسال)">' +
           '<svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></button>' : '') +
         '<button class="iconbtn" data-more="' + esc(r.id) + '" title="إجراءات تانية">' +
@@ -584,10 +606,11 @@
         '<p class="q-note">' + esc(r.note || 'مفيش ملاحظات') + ' — ' + esc(r.gov) +
         ' · <span class="cell-phone" style="display:inline">' + esc(r.contact_phone || 'مفيش رقم') + '</span></p>' +
         '<div class="q-actions">' +
-        '<button class="btn small primary" data-verify="' + esc(r.id) + '">توثيق الطلب</button>' +
+        (canMod() ? '<button class="btn small primary" data-verify="' + esc(r.id) + '">توثيق الطلب</button>' : '') +
+        (canMod() ? '<button class="btn small" data-edit="' + esc(r.id) + '">تعديل</button>' : '') +
         '<button class="btn small" data-pledges="' + esc(r.id) + '">المتبرعون (' + num(r.pledges) + ')</button>' +
         matchBadge(r) +
-        '<button class="btn small danger" data-status="cancelled" data-id="' + esc(r.id) + '">إلغاء الطلب</button>' +
+        (canMod() ? '<button class="btn small danger" data-status="cancelled" data-id="' + esc(r.id) + '">إلغاء الطلب</button>' : '') +
         '</div></article>';
     }).join('');
   }
@@ -621,8 +644,10 @@
     var body = rows.map(function (p) {
       return '<div class="tbl-row people-row">' +
         '<div class="cell-name" data-label="الاسم"><strong>' + esc(p.full_name || 'بدون اسم') + '</strong>' +
+        (isAdmin() && p.blood_type ? ' <button class="iconbtn" data-donor="' + esc(p.user_id) + '" title="تعديل بيانات المتبرع" style="width:26px;height:26px;vertical-align:middle">' +
+          '<svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 00-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></svg></button>' : '') +
         '<small dir="ltr" style="text-align:right">' + esc(p.email || '') + '</small></div>' +
-        '<div data-label="الدور"><span class="b ' + (p.role === 'admin' ? 'red' : p.role === 'donor' ? 'green' : 'outline') + '">' +
+        '<div data-label="الدور"><span class="b ' + (p.role === 'admin' ? 'red' : p.role === 'moderator' ? 'amber' : p.role === 'viewer' ? 'blue' : p.role === 'donor' ? 'green' : 'outline') + '">' +
         esc(ROLE[p.role] || p.role || '—') + '</span></div>' +
         '<div data-label="الجوال"><span class="cell-phone">' + esc(p.phone || '—') + '</span></div>' +
         '<div data-label="المحافظة">' + esc(p.gov || '—') + '</div>' +
@@ -647,6 +672,8 @@
     var t = e.target.closest ? e.target.closest('button') : null;
     if (!t) return;
     if (t.dataset.verify) { e.preventDefault(); doVerify(t.dataset.verify); }
+    else if (t.dataset.edit) { e.preventDefault(); openEditReq(t.dataset.edit); }
+    else if (t.dataset.donor) { e.preventDefault(); openDonorEdit(t.dataset.donor); }
     else if (t.dataset.pledges) { e.preventDefault(); openPledges(t.dataset.pledges); }
     else if (t.dataset.queue) { e.preventDefault(); doQueue(t.dataset.queue); }
     else if (t.dataset.more) { e.preventDefault(); openActions(t.dataset.more); }
@@ -737,12 +764,13 @@
     var r = findReq(id);
     if (!r) return;
     var items = [];
-    items.push('<button class="btn" data-act="verify">' + (r.verified ? 'إلغاء التوثيق' : 'توثيق الطلب') + '</button>');
+    if (canMod()) items.push('<button class="btn" data-act="verify">' + (r.verified ? 'إلغاء التوثيق' : 'توثيق الطلب') + '</button>');
+    if (canMod()) items.push('<button class="btn" data-act="edit">تعديل بيانات الطلب</button>');
     items.push('<button class="btn" data-act="pledges">عرض المتبرعين (' + num(r.pledges) + ')</button>');
-    if (effStatus(r) !== 'fulfilled') items.push('<button class="btn" data-act="fulfilled">تحديد كمكتمل</button>');
-    if (effStatus(r) !== 'open') items.push('<button class="btn" data-act="open">إعادة فتح الطلب</button>');
-    if (effStatus(r) !== 'cancelled') items.push('<button class="btn danger" data-act="cancelled">إلغاء الطلب</button>');
-    items.push('<button class="btn danger" data-act="delete">حذف الطلب نهائيًا</button>');
+    if (canMod() && effStatus(r) !== 'fulfilled') items.push('<button class="btn" data-act="fulfilled">تحديد كمكتمل</button>');
+    if (canMod() && effStatus(r) !== 'open') items.push('<button class="btn" data-act="open">إعادة فتح الطلب</button>');
+    if (canMod() && effStatus(r) !== 'cancelled') items.push('<button class="btn danger" data-act="cancelled">إلغاء الطلب</button>');
+    if (isAdmin()) items.push('<button class="btn danger" data-act="delete">حذف الطلب نهائيًا</button>');
 
     $('actTitle').textContent = r.patient_name;
     $('actSub').innerHTML = '<span class="b blood">' + esc(r.blood_type) + '</span> ' + esc(r.hospital) +
@@ -753,6 +781,7 @@
         var act = b.getAttribute('data-act');
         $('actionsDlg').close();
         if (act === 'verify') doVerify(id);
+        else if (act === 'edit') openEditReq(id);
         else if (act === 'pledges') openPledges(id);
         else if (act === 'delete') doDelete(id);
         else doStatus(id, act);
@@ -786,7 +815,7 @@
         (p.donor_gov ? ' · ' + esc(p.donor_gov) : '') + ' · ' + ago(p.created_at) + '</small></div>' +
         '<span class="' + badge + '">' + esc(PLEDGE[p.status] || p.status) + '</span>' +
         (p.donor_phone ? '<a class="btn tiny" href="' + waLink(p.donor_phone, 'السلام عليكم، بخصوص طلب الدم على دم مصر.') + '" target="_blank" rel="noopener">واتساب</a>' : '') +
-        (p.status !== 'donated' ? '<button class="btn tiny" data-pledge="' + esc(p.response_id) + '" data-pstatus="donated">تبرّع</button>' : '') +
+        (canMod() && p.status !== 'donated' ? '<button class="btn tiny" data-pledge="' + esc(p.response_id) + '" data-pstatus="donated">تبرّع</button>' : '') +
         '</div>';
     }).join('');
   }
@@ -800,6 +829,183 @@
     toast('تم تسجيل التبرع', 'ok');
     loadRequests(); loadStats();
     $('pledgesDlg').close();
+  });
+
+  /* ---------- edit request ---------- */
+  var editSelectsFilled = false;
+  function fillEditSelects() {
+    if (editSelectsFilled) return;
+    editSelectsFilled = true;
+    var bf = $('editReqForm').blood_type;
+    BLOODS.forEach(function (v) { bf.insertAdjacentHTML('beforeend', '<option value="' + esc(v) + '">' + esc(v) + '</option>'); });
+    var gf = $('editReqForm').gov;
+    GOVS.forEach(function (v) { gf.insertAdjacentHTML('beforeend', '<option value="' + esc(v) + '">' + esc(v) + '</option>'); });
+    var df = $('donorForm');
+    BLOODS.forEach(function (v) { df.blood_type.insertAdjacentHTML('beforeend', '<option value="' + esc(v) + '">' + esc(v) + '</option>'); });
+    GOVS.forEach(function (v) { df.gov.insertAdjacentHTML('beforeend', '<option value="' + esc(v) + '">' + esc(v) + '</option>'); });
+  }
+  function openEditReq(id) {
+    var r = findReq(id);
+    if (!r) return;
+    fillEditSelects();
+    var f = $('editReqForm');
+    f.req_id.value = r.id;
+    f.patient_name.value = r.patient_name || '';
+    f.blood_type.value = r.blood_type || '';
+    f.gov.value = r.gov || '';
+    f.hospital.value = r.hospital || '';
+    f.units.value = r.units || 1;
+    f.contact_phone.value = r.contact_phone || '';
+    f.note.value = r.note || '';
+    f.urgent.checked = !!r.urgent;
+    $('editReqDlg').showModal();
+  }
+  $('editReqClose').addEventListener('click', function () { $('editReqDlg').close(); });
+  $('editReqForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var f = e.target;
+    var id = f.req_id.value;
+    var btn = f.querySelector('button[type=submit]');
+    btn.disabled = true; btn.textContent = 'بيحفظ…';
+    var res = await sb.rpc('admin_update_request', {
+      p_id: id,
+      p_patient_name: f.patient_name.value,
+      p_blood_type: f.blood_type.value,
+      p_gov: f.gov.value,
+      p_hospital: f.hospital.value,
+      p_note: f.note.value,
+      p_contact_phone: f.contact_phone.value,
+      p_urgent: f.urgent.checked,
+      p_units: Number(f.units.value) || 1
+    });
+    btn.disabled = false; btn.textContent = 'احفظ التعديل';
+    if (res.error) { toast('مقدرناش نحفظ التعديل — اتأكد من البيانات', 'err'); return; }
+    var r = findReq(id);
+    if (r) {
+      r.patient_name = f.patient_name.value.trim();
+      r.blood_type = f.blood_type.value;
+      r.gov = f.gov.value;
+      r.hospital = f.hospital.value.trim();
+      r.note = f.note.value.trim() || null;
+      r.contact_phone = f.contact_phone.value.trim() || null;
+      r.urgent = f.urgent.checked;
+      r.units = Number(f.units.value) || 1;
+    }
+    $('editReqDlg').close();
+    renderRequests(); renderReview(); renderPeek();
+    toast('تم حفظ التعديل', 'ok');
+  });
+
+  /* ---------- edit donor (admin only) ---------- */
+  function openDonorEdit(userId) {
+    if (!isAdmin()) return;
+    var p = state.people.filter(function (x) { return x.user_id === userId; })[0];
+    if (!p) return;
+    fillEditSelects();
+    var f = $('donorForm');
+    f.user_id.value = p.user_id;
+    f.full_name.value = p.full_name || '';
+    f.phone.value = p.phone || '';
+    f.gov.value = p.gov || '';
+    f.city.value = p.city || '';
+    f.blood_type.value = p.blood_type || '';
+    f.last_donation.value = p.last_donation || '';
+    f.available.checked = p.available !== false;
+    $('donorSub').textContent = p.email || '';
+    $('donorDlg').showModal();
+  }
+  $('donorClose').addEventListener('click', function () { $('donorDlg').close(); });
+  $('donorForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var f = e.target;
+    var btn = f.querySelector('button[type=submit]');
+    btn.disabled = true; btn.textContent = 'بيحفظ…';
+    var res = await sb.rpc('admin_update_donor', {
+      p_user_id: f.user_id.value,
+      p_full_name: f.full_name.value,
+      p_phone: f.phone.value,
+      p_gov: f.gov.value,
+      p_city: f.city.value,
+      p_blood_type: f.blood_type.value,
+      p_available: f.available.checked,
+      p_last_donation: f.last_donation.value || null
+    });
+    btn.disabled = false; btn.textContent = 'احفظ التعديل';
+    if (res.error) { toast('مقدرناش نحفظ بيانات المتبرع', 'err'); return; }
+    $('donorDlg').close();
+    await loadPeople();
+    toast('تم حفظ بيانات المتبرع', 'ok');
+  });
+
+  /* ---------- staff management (admin only) ---------- */
+  async function loadStaff() {
+    if (!isAdmin()) { $('staffPanel').hidden = true; return; }
+    $('staffPanel').hidden = false;
+    $('staffBody').innerHTML = skeletonRows(1);
+    var res = await sb.rpc('admin_users');
+    if (res.error) { $('staffBody').innerHTML = emptyInline('مقدرناش نجيب فريق الإدارة'); return; }
+    var rows = Array.isArray(res.data) ? res.data : [];
+    var head = '<div class="tbl-head staff-head"><span>الاسم</span><span>الإيميل</span><span>الدور</span><span>آخر دخول</span><span style="text-align:left">إجراءات</span></div>';
+    $('staffBody').innerHTML = head + rows.map(function (u) {
+      var isSelf = state.me && u.user_id === state.me.id;
+      return '<div class="tbl-row staff-row">' +
+        '<div class="cell-name" data-label="الاسم"><strong>' + esc(u.full_name || 'بدون اسم') + '</strong>' + (isSelf ? ' <span class="b outline">انت</span>' : '') + '</div>' +
+        '<div data-label="الإيميل"><small dir="ltr">' + esc(u.email || '') + '</small></div>' +
+        '<div data-label="الدور">' +
+          (isSelf
+            ? '<span class="b red">' + esc(ROLE[u.role] || u.role) + '</span>'
+            : '<select class="staff-role" data-user="' + esc(u.user_id) + '">' +
+              STAFF_ROLES.map(function (k) { return '<option value="' + k + '"' + (u.role === k ? ' selected' : '') + '>' + esc(ROLE[k]) + '</option>'; }).join('') +
+              '</select>') +
+        '</div>' +
+        '<div class="cell-date" data-label="آخر دخول">' + (u.last_sign_in_at ? fmtDate(u.last_sign_in_at) : 'لسه') + '</div>' +
+        '<div class="row-actions">' +
+          (isSelf ? '' : '<button class="iconbtn no" data-remove-user="' + esc(u.user_id) + '" data-name="' + esc(u.full_name || u.email || '') + '" title="إزالة الحساب">' +
+            '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-9 0l1 13h8l1-13"/></svg></button>') +
+        '</div></div>';
+    }).join('');
+  }
+  document.addEventListener('change', async function (e) {
+    var sel = e.target.closest ? e.target.closest('select.staff-role') : null;
+    if (!sel) return;
+    var res = await sb.rpc('admin_set_role', { p_user_id: sel.getAttribute('data-user'), p_role: sel.value });
+    if (res.error) { toast('مقدرناش نغيّر الدور', 'err'); loadStaff(); return; }
+    toast('الدور اتغيّر', 'ok');
+    loadStaff();
+  });
+  document.addEventListener('click', async function (e) {
+    var t = e.target.closest ? e.target.closest('button[data-remove-user]') : null;
+    if (!t) return;
+    var ok = await ask('إزالة الحساب؟', 'هيتشال حساب ' + (t.getAttribute('data-name') || '') + ' نهائيًا ومش هيقدر يدخل اللوحة تاني.', 'إزالة');
+    if (!ok) return;
+    var res = await sb.rpc('admin_remove_user', { p_user_id: t.getAttribute('data-remove-user') });
+    if (res.error) { toast('مقدرناش نشيل الحساب', 'err'); return; }
+    toast('الحساب اتشال', 'ok');
+    loadStaff();
+  });
+  $('inviteBtn').addEventListener('click', function () { $('inviteDlg').showModal(); });
+  $('inviteClose').addEventListener('click', function () { $('inviteDlg').close(); });
+  $('inviteForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var f = e.target;
+    var btn = f.querySelector('button[type=submit]');
+    btn.disabled = true; btn.textContent = 'بيضيف…';
+    var res = await sb.rpc('admin_invite_user', {
+      p_email: f.email.value,
+      p_full_name: f.full_name.value,
+      p_role: f.role.value
+    });
+    btn.disabled = false; btn.textContent = 'أضف الحساب';
+    if (res.error) {
+      var msg = /email exists/i.test(res.error.message || '') ? 'الإيميل ده مسجل قبل كده' : 'مقدرناش نضيف الحساب — اتأكد من الإيميل';
+      toast(msg, 'err');
+      return;
+    }
+    $('inviteDlg').close();
+    f.reset();
+    toast('الحساب اتعمل. الشخص يدخل /admin بالإيميل ويطلب لينك دخول', 'ok');
+    loadStaff();
+    state.loadedPeople = false;
   });
 
   /* ---------- misc wiring ---------- */

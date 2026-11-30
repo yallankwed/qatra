@@ -173,12 +173,18 @@
         <label class="field"><span>الدور</span>
           <select id="pRole">
             <option value="">الكل</option>
-            <option value="admin">أدمن</option>
+            <option value="admin">مدير</option>
+            <option value="moderator">مشرف</option>
+            <option value="viewer">مشاهد</option>
             <option value="requester">طالب دم</option>
             <option value="donor">متبرع</option>
           </select>
         </label>
       </div>
+      <section class="panel wide" id="staffPanel" hidden>
+        <div class="panel-head"><h2>فريق الإدارة</h2><button class="btn small primary" id="inviteBtn" type="button">+ أضف حد للفريق</button></div>
+        <div id="staffBody" class="table-wrap"></div>
+      </section>
       <p class="result-line" id="peopleCount"></p>
       <div id="peopleBody" class="table-wrap"></div>
     </section>
@@ -203,6 +209,70 @@
   <p id="actSub" class="muted small"></p>
   <div id="actBody" class="act-list"></div>
   <div class="sheet-actions"><button class="btn ghost" id="actClose" type="button">إغلاق</button></div>
+</dialog>
+
+<!-- edit request dialog -->
+<dialog id="editReqDlg" class="sheet">
+  <div class="sheet-head">
+    <div><h2>تعديل الطلب</h2><p class="muted small">غيّر أي حقل واحفظ. التعديل بيظهر على طول.</p></div>
+    <button class="btn ghost small" id="editReqClose" type="button">إلغاء</button>
+  </div>
+  <form id="editReqForm" class="edit-grid">
+    <input type="hidden" name="req_id" />
+    <label class="field"><span>اسم المريض</span><input name="patient_name" required maxlength="80" /></label>
+    <label class="field"><span>فصيلة الدم</span><select name="blood_type" required></select></label>
+    <label class="field"><span>المحافظة</span><select name="gov" required></select></label>
+    <label class="field"><span>المستشفى</span><input name="hospital" required maxlength="120" /></label>
+    <label class="field"><span>عدد الوحدات</span><input name="units" type="number" min="1" max="50" required /></label>
+    <label class="field"><span>رقم التواصل</span><input name="contact_phone" dir="ltr" maxlength="20" /></label>
+    <label class="field wide"><span>ملاحظات</span><input name="note" maxlength="200" /></label>
+    <label class="sw wide"><input type="checkbox" name="urgent" /><span class="sw-track"></span><span class="sw-label">حالة عاجلة</span></label>
+    <div class="sheet-actions wide">
+      <button class="btn primary" type="submit">احفظ التعديل</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- edit donor dialog -->
+<dialog id="donorDlg" class="sheet">
+  <div class="sheet-head">
+    <div><h2>تعديل بيانات المتبرع</h2><p class="muted small" id="donorSub"></p></div>
+    <button class="btn ghost small" id="donorClose" type="button">إلغاء</button>
+  </div>
+  <form id="donorForm" class="edit-grid">
+    <input type="hidden" name="user_id" />
+    <label class="field"><span>الاسم</span><input name="full_name" required maxlength="80" /></label>
+    <label class="field"><span>الجوال</span><input name="phone" dir="ltr" maxlength="20" /></label>
+    <label class="field"><span>المحافظة</span><select name="gov" required></select></label>
+    <label class="field"><span>المدينة / المنطقة</span><input name="city" maxlength="80" /></label>
+    <label class="field"><span>فصيلة الدم</span><select name="blood_type" required></select></label>
+    <label class="field"><span>آخر تبرع</span><input name="last_donation" type="date" /></label>
+    <label class="sw wide"><input type="checkbox" name="available" /><span class="sw-track"></span><span class="sw-label">متاح للتبرع</span></label>
+    <div class="sheet-actions wide">
+      <button class="btn primary" type="submit">احفظ التعديل</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- invite user dialog -->
+<dialog id="inviteDlg" class="sheet narrow">
+  <h2>أضف حد لفريق الإدارة</h2>
+  <p class="muted small">الحساب بيتعمل فورًا. الشخص يدخل على /admin بالإيميل ده ويطلب لينك دخول.</p>
+  <form id="inviteForm" class="edit-grid">
+    <label class="field wide"><span>الاسم</span><input name="full_name" required maxlength="80" /></label>
+    <label class="field wide"><span>الإيميل</span><input name="email" type="email" required dir="ltr" placeholder="name@example.com" /></label>
+    <label class="field wide"><span>الدور</span>
+      <select name="role" required>
+        <option value="moderator">مشرف — يراجع ويوثّق ويعدّل الطلبات</option>
+        <option value="viewer">مشاهد — يشوف بس من غير أي تعديل</option>
+        <option value="admin">مدير — كل الصلاحيات</option>
+      </select>
+    </label>
+    <div class="sheet-actions wide">
+      <button class="btn primary" type="submit">أضف الحساب</button>
+      <button class="btn ghost" id="inviteClose" type="button">إلغاء</button>
+    </div>
+  </form>
 </dialog>
 
 <!-- confirm dialog -->
