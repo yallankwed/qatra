@@ -887,3 +887,9 @@ body { background: var(--cream) !important; }
   .ptabs { align-self: stretch; justify-content: center; }
   .ptab { padding: 8px 16px; }
 }
+
+/* redesign fixes pass 1 */
+.kpi::before { display: none !important; }
+.kpi .k-value, .kpi.amber .k-value, .kpi.green .k-value, .kpi.blue .k-value { color: var(--maroon-deep) !important; }
+.kpi.red .k-value { color: #fff !important; }
+.ptabs { width: max-content; justify-self: start; }
