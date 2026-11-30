@@ -502,3 +502,12 @@ select:focus, input:focus {
 .fb-actions{display:flex;align-items:center;gap:14px}
 .fb-done{background:#f2f9f2;border:1px solid #cfe5cf;border-radius:14px;padding:20px;margin-top:20px}
 .fb-done h2{margin-top:0}
+
+/* footer: contact tips + social inside contact column */
+.foot-tips { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.foot-tips li { position: relative; padding-inline-start: 18px; line-height: 1.9; color: #4a3636; font-size: .92rem; }
+.foot-tips li::before { content: ''; position: absolute; inset-inline-start: 0; top: .72em; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+.foot-contact .social { display: flex; gap: 12px; margin: 4px 0 14px; }
+.foot-contact .social a { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); border: 1px solid var(--line); color: var(--red); transition: background .15s, transform .15s; }
+.foot-contact .social a:hover { background: var(--red-soft); border-color: rgba(179,38,30,.35); transform: translateY(-2px); }
+.foot-contact .social svg { width: 18px; height: 18px; fill: currentColor; }

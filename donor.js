@@ -74,7 +74,7 @@
     '<label><span>المدينة / المنطقة</span><select name="city"></select></label>' +
     '<label><span>آخر مرة اتبرعت</span><input name="last" type="date" /></label>' +
     '</div>' +
-    '<p class="hint">لتغيير الاسم أو رقم الموبايل كلم الإدارة على <span dir="ltr">01011314570</span>.</p>' +
+    '<p class="hint">لتغيير الاسم أو رقم الموبايل ابعتلنا من صفحة <a href="feedback.html">اقتراح أو مشكلة</a>.</p>' +
     '<div class="actions"><button class="btn primary" type="submit">احفظ</button>' +
     '<button class="btn ghost" type="button" id="closeMe">قفل</button></div>' +
     '<div id="meResult" class="result" hidden></div>' +
@@ -92,7 +92,7 @@
     var res = await sb.rpc('donor_by_token', { p_token: token });
     var d = res.data && res.data[0];
     if (res.error || !d) {
-      $('meSummary').textContent = 'اللينك ده مش شغال أو اتلغى. لو ده لينكك كلم الإدارة على 01011314570.';
+      $('meSummary').textContent = 'اللينك ده مش شغال أو اتلغى. لو ده لينكك، ابعتلنا من صفحة «اقتراح أو مشكلة» في فوتر الموقع.';
       meForm.querySelector('button[type=submit]').disabled = true;
       return;
     }
@@ -135,7 +135,7 @@
     if (res.error) {
       regResult.hidden = false;
       regResult.textContent = /already registered/.test(res.error.message || '')
-        ? 'الرقم ده متسجل قبل كده. لو ده رقمك وانت ضيّعت اللينك الشخصي، كلم الإدارة على 01011314570.'
+        ? 'الرقم ده متسجل قبل كده. لو ده رقمك وانت ضيّعت اللينك الشخصي، ابعتلنا من صفحة «اقتراح أو مشكلة» في فوتر الموقع.'
         : 'مقدرناش نسجل. راجع الحقول وجرّب تاني.';
       return;
     }

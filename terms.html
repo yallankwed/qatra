@@ -85,7 +85,7 @@
   <p>ممكن نحدّث الشروط دي من وقت للتاني، وأي تحديث بينزل في نفس الصفحة بتاريخه. استمرارك في الاستخدام معناه موافقتك على النسخة الجديدة.</p>
 
   <h2>تواصل</h2>
-  <p>عندك سؤال عن الشروط؟ كلمنا على <a href="tel:+201011314570" dir="ltr">01011314570</a> أو <a href="https://wa.me/201011314570" target="_blank" rel="noopener">واتساب</a>.</p>
+  <p>عندك سؤال عن الشروط؟ ابعتهالنا من صفحة <a href="feedback.html">اقتراح أو مشكلة</a>.</p>
 </article>
 
 </main>
@@ -115,15 +115,14 @@
       <a class="flink" href="./#auth">دخول</a>
     </nav>
     <div class="foot-col foot-contact">
-      <h3>تواصل معانا</h3>
-      <a class="contact-card" href="tel:+201011314570" dir="ltr">
-        <span class="cc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg></span>
-        <span class="cc-t"><small>اتصل بينا</small><b dir="ltr">01011314570</b></span>
-      </a>
-      <a class="contact-card" href="https://wa.me/201011314570" target="_blank" rel="noopener" dir="ltr">
-        <span class="cc-ic wa" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 00-7.8 13.5L3 21l4.6-1.2A9 9 0 1012 3zm4.4 12.6c-.2.5-1.1 1-1.5 1-.4.1-.9.1-1.4-.1-.3-.1-.7-.2-1.2-.5-2.1-.9-3.4-3-3.5-3.1-.1-.2-.8-1.1-.8-2.1s.5-1.5.7-1.7c.2-.2.4-.3.6-.3h.4c.1 0 .3 0 .5.4l.7 1.7c.1.2.1.4 0 .6l-.3.5c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.6.8c.3.1.4.2.5.3.1.1.1.5-.1 1z"/></svg></span>
-        <span class="cc-t"><small>واتساب</small><b dir="ltr">01011314570</b></span>
-      </a>
+      <h3>قبل ما تتواصل</h3>
+      <ul class="foot-tips">
+        <li>وضّح فصيلتك والمكان اللي محتاج فيه، عشان الناس تعرف تساعدك بسرعة.</li>
+        <li>التبرع بالدم مفيش عليه أي مقابل مادي، ومحدش بياخد منه فلوس.</li>
+        <li>إحنا بنوصّل المحتاج بأقرب متبرع، ومش مسؤولين عن أي ترتيبات بين الطرفين.</li>
+      </ul>
+      <div class="social" id="socialLinks" hidden></div>
+      <a class="flink" href="feedback.html">عندك اقتراح أو مشكلة؟ ابعتهالنا</a>
     </div>
   </div>
   <div class="foot-base">
@@ -133,5 +132,26 @@
     </div>
   </div>
 </footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="social.js" defer></script>
+<script defer>
+window.addEventListener('load', async function () {
+  var box = document.getElementById('socialLinks');
+  if (!box || !window.supabase || !window.SOCIAL_META) return;
+  try {
+    var sb = window.supabase.createClient('https://csuspnpjdwyymwwjtjcr.supabase.co', 'sb_publishable_CFD8ycA9Kb3MSLN141raTQ_ZSggDnyv');
+    var res = await sb.from('social_links').select('platform,url');
+    (res.data || []).forEach(function (r) {
+      var meta = window.SOCIAL_META[r.platform];
+      if (!meta || !r.url) return;
+      var a = document.createElement('a');
+      a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; a.title = meta.label; a.setAttribute('aria-label', meta.label);
+      a.innerHTML = meta.svg;
+      box.appendChild(a);
+    });
+    box.hidden = !box.children.length;
+  } catch (e) {}
+});
+</script>
 </body>
 </html>
