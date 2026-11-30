@@ -275,11 +275,18 @@ button.me:hover { border-color: var(--red); box-shadow: 0 0 0 3px rgba(183, 28, 
 .field { display: grid; gap: 4px; min-width: 120px; }
 .field.grow { flex: 1 1 180px; }
 .field span { font-size: 11.5px; color: var(--ink-2); }
-select, input[type="search"], input[type="email"], input[type="text"] {
-  width: 100%; padding: 8px 10px;
-  border: 1px solid var(--line); border-radius: 9px; background: #fff;
+select {
+  width: 100%; box-sizing: border-box; min-height: 44px;
+  padding-block: 8px; padding-inline: 14px 40px;
+  font: inherit; color: var(--ink); line-height: 1.4;
+  border: 1px solid var(--line); border-radius: 10px; background-color: #fff;
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a58a84' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: left 14px center; background-size: 12px;
+  cursor: pointer;
   transition: border-color .15s ease, box-shadow .15s ease;
 }
+select:hover, input:not([type="checkbox"]):not([type="radio"]):hover { border-color: #d8b8b3; }
 select:focus, input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(179, 38, 30, .14); }
 .result-line { margin: 0; font-size: 12.5px; color: var(--ink-2); }
 
