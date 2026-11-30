@@ -22,7 +22,7 @@
     people: [],
     loadedPeople: false,
     busy: false,
-    reqFilters: { status: '', blood: '', gov: '', verified: '', q: '' },
+    reqFilters: { status: '', blood: '', gov: '', verified: '', q: '', urgent: '', pledged: '' },
     peopleFilters: { q: '', role: '' }
   };
 
@@ -229,6 +229,7 @@
     if (location.hash === '#set-password') { gateSetPassword(); return; }
     showApp();
     await refreshAll();
+    applyAdminQuery();
   }
 
   async function refreshAll() {
@@ -297,7 +298,50 @@
 
   /* ---------- nav ---------- */
   var TITLES = { overview: 'نظرة عامة', requests: 'الطلبات', review: 'المراجعة', people: 'الأشخاص', social: 'السوشيال', account: 'حسابي' };
-  function setView(v) {
+  function buildAdminQuery() {
+    var p = new URLSearchParams();
+    var v = state.view;
+    if (v && v !== 'overview') p.set('view', v);
+    if (v === 'requests') {
+      var f = state.reqFilters;
+      ['status', 'blood', 'gov', 'verified', 'q', 'urgent', 'pledged'].forEach(function (k) {
+        if (f[k]) p.set(k, f[k]);
+      });
+    }
+    if (v === 'people' && state.peopleFilters.role) p.set('role', state.peopleFilters.role);
+    var s = p.toString();
+    return s ? '?' + s : location.pathname;
+  }
+  function writeAdminQuery(mode) {
+    var url = buildAdminQuery();
+    if (mode === 'push') history.pushState(null, '', url);
+    else history.replaceState(null, '', url);
+  }
+  function applyAdminQuery() {
+    var p = new URLSearchParams(location.search);
+    var v = p.get('view');
+    if (!v || !TITLES[v]) return;
+    if (v === 'requests') {
+      state.reqFilters = {
+        status: p.get('status') || '', blood: p.get('blood') || '', gov: p.get('gov') || '',
+        verified: p.get('verified') || '', q: p.get('q') || '',
+        urgent: p.get('urgent') || '', pledged: p.get('pledged') || ''
+      };
+      syncReqFilters();
+      renderRequests();
+    }
+    if (v === 'people' && p.get('role')) {
+      state.peopleFilters.role = p.get('role');
+      $('pRole').value = state.peopleFilters.role;
+      if (state.loadedPeople) renderPeople();
+    }
+    setView(v, 'replace');
+  }
+  window.addEventListener('popstate', function () {
+    if ($('app').hidden) return;
+    applyAdminQuery();
+  });
+  function setView(v, urlMode) {
     state.view = v;
     document.querySelectorAll('.nav-item').forEach(function (b) {
       b.classList.toggle('is-on', b.getAttribute('data-view') === v);
@@ -312,6 +356,7 @@
     }
     if (v === 'social' && !state.loadedSocial) loadSocial();
     if (v === 'account') loadAccount();
+    writeAdminQuery(urlMode === 'push' ? 'push' : 'replace');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   $('meChip').addEventListener('click', function () { setView('account'); });
@@ -438,20 +483,49 @@
     var c = (state.stats && state.stats.counts) || {};
     var p = (state.stats && state.stats.people) || {};
     var items = [
-      { cls: '', label: 'طلبات مفتوحة', value: c.open, sub: 'من إجمالي ' + num(c.total) + ' طلب' },
-      { cls: 'red', label: 'حالات عاجلة', value: c.urgent_open, sub: 'مفتوحة وبتعليم «عاجل»' },
-      { cls: 'amber', label: 'في انتظار التوثيق', value: c.unverified_open, sub: 'محتاجة مراجعة قبل ما تبان' },
-      { cls: 'blue', label: 'تعهدات نشطة', value: p.pledged, sub: num(p.donated) + ' تبرّع مكتمل' },
-      { cls: '', label: 'متبرعون مسجلون', value: p.donors, sub: num(p.available_donors) + ' متاحين دلوقتي' },
-      { cls: 'green', label: 'طلبات مكتملة', value: c.fulfilled, sub: num(c.expired) + ' منتهي · ' + num(c.cancelled) + ' ملغي' }
+      { cls: '', label: 'طلبات مفتوحة', value: c.open, sub: 'من إجمالي ' + num(c.total) + ' طلب', go: 'open' },
+      { cls: 'red', label: 'حالات عاجلة', value: c.urgent_open, sub: 'مفتوحة وبتعليم «عاجل»', go: 'urgent' },
+      { cls: 'amber', label: 'في انتظار التوثيق', value: c.unverified_open, sub: 'محتاجة مراجعة قبل ما تبان', go: 'review' },
+      { cls: 'blue', label: 'تعهدات نشطة', value: p.pledged, sub: num(p.donated) + ' تبرّع مكتمل', go: 'pledged' },
+      { cls: '', label: 'متبرعون مسجلون', value: p.donors, sub: num(p.available_donors) + ' متاحين دلوقتي', go: 'donors' },
+      { cls: 'green', label: 'طلبات مكتملة', value: c.fulfilled, sub: num(c.expired) + ' منتهي · ' + num(c.cancelled) + ' ملغي', go: 'fulfilled' }
     ];
     $('kpis').innerHTML = items.map(function (k) {
-      return '<article class="kpi ' + k.cls + '">' +
+      return '<button type="button" class="kpi ' + k.cls + '" data-go="' + k.go + '" title="افتح القسم مفلتر">' +
         '<div class="k-label">' + k.label + '</div>' +
         '<div class="k-value num">' + num(k.value) + '</div>' +
-        '<div class="k-sub">' + k.sub + '</div></article>';
+        '<div class="k-sub">' + k.sub + '</div></button>';
     }).join('');
   }
+
+  /* KPI cards jump to their section with the matching filter pre-applied */
+  var KPI_GO = {
+    open:      { view: 'requests', req: { status: 'open' } },
+    urgent:    { view: 'requests', req: { status: 'open', urgent: '1' } },
+    review:    { view: 'review' },
+    pledged:   { view: 'requests', req: { status: 'open', pledged: '1' } },
+    donors:    { view: 'people', people: { role: 'donor' } },
+    fulfilled: { view: 'requests', req: { status: 'fulfilled' } }
+  };
+  function applyKpi(go, push) {
+    var g = KPI_GO[go];
+    if (!g) return;
+    if (g.req) {
+      state.reqFilters = Object.assign({ status: '', blood: '', gov: '', verified: '', q: '', urgent: '', pledged: '' }, g.req);
+      syncReqFilters();
+      renderRequests();
+    }
+    if (g.people) {
+      state.peopleFilters = Object.assign({ q: '', role: '' }, g.people);
+      $('pRole').value = state.peopleFilters.role;
+      if (state.loadedPeople) renderPeople();
+    }
+    setView(g.view, push === false ? 'replace' : 'push');
+  }
+  $('kpis').addEventListener('click', function (e) {
+    var b = e.target.closest('.kpi[data-go]');
+    if (b) applyKpi(b.getAttribute('data-go'));
+  });
 
   function bars(rows, labelKey, maxOpen) {
     if (!rows.length) return emptyInline('مفيش بيانات لسه');
@@ -521,6 +595,8 @@
       if (f.status && effStatus(r) !== f.status) return false;
       if (f.blood && r.blood_type !== f.blood) return false;
       if (f.gov && r.gov !== f.gov) return false;
+      if (f.urgent === '1' && !r.urgent) return false;
+      if (f.pledged === '1' && !(Number(r.pledges) > 0)) return false;
       if (f.verified === 'yes' && !r.verified) return false;
       if (f.verified === 'no' && r.verified) return false;
       if (q) {
@@ -557,7 +633,7 @@
   function renderRequests() {
     var rows = filteredRequests();
     var f = state.reqFilters;
-    var hasFilter = f.status || f.blood || f.gov || f.verified || f.q;
+    var hasFilter = f.status || f.blood || f.gov || f.verified || f.q || f.urgent || f.pledged;
     $('requestsCount').textContent = rows.length + ' طلب' + (hasFilter ? ' مطابق للفلاتر' : '') +
       ' — إجمالي ' + state.requests.length + ' على المنصة.';
 
@@ -619,7 +695,7 @@
     $('fSearch').value = state.reqFilters.q;
   }
   function resetReqFilters() {
-    state.reqFilters = { status: '', blood: '', gov: '', verified: '', q: '' };
+    state.reqFilters = { status: '', blood: '', gov: '', verified: '', q: '', urgent: '', pledged: '' };
     syncReqFilters();
     renderRequests();
   }
