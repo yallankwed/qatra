@@ -406,6 +406,8 @@ select:focus, input:focus {
   border-bottom: 2px solid rgba(140, 29, 24, .28);
   display: inline-block; min-width: 64px;
 }
+/* .foot-contact is display:grid; keep its heading content-width like the other columns */
+.foot-contact h3 { justify-self: start; }
 .foot-col a, .foot-col .flink {
   display: block;
   background: none; border: 0; padding: 0;
