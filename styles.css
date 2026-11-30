@@ -431,6 +431,7 @@ select:focus, input:focus {
   .foot-brand { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
-  .foot2-grid { grid-template-columns: 1fr; }
+  .foot2-grid { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .foot-brand, .foot-contact { grid-column: 1 / -1; }
   .foot-base-in { justify-content: center; text-align: center; }
 }
