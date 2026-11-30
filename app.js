@@ -217,7 +217,7 @@ document.addEventListener('click', async (e) => {
     const { data, error } = await sb.rpc('my_request_responses', { p_request: t.dataset.resp });
     const out = $('resp-' + t.dataset.resp);
     out.hidden = false;
-    out.innerHTML = error ? 'حصلت مشكلة' : (data.length ? data.map((d) => `${esc(d.donor_name)} — <a href="${waLink(d.donor_phone, 'السلام عليكم، شفت إنك جاهز تتبرع على قطرة.')}" target="_blank" rel="noopener">واتساب</a>`).join('<br>') : 'لسه حد ما ضغطش «أقدر أتبرع».');
+    out.innerHTML = error ? 'حصلت مشكلة' : (data.length ? data.map((d) => `${esc(d.donor_name)} — <a href="${waLink(d.donor_phone, 'السلام عليكم، شفت إنك جاهز تتبرع على دم مصر.')}" target="_blank" rel="noopener">واتساب</a>`).join('<br>') : 'لسه حد ما ضغطش «أقدر أتبرع».');
   } else if (t.dataset.close) {
     await sb.rpc('close_request', { p_request: t.dataset.close });
     await loadRequests(); render(); renderMine();
@@ -296,7 +296,7 @@ el.pledgeForm.addEventListener('submit', async (e) => {
   el.pledgeResult.hidden = false;
   if (error) { el.pledgeResult.textContent = 'مقدرناش نسجل التبرع: ' + (error.message.includes('own') ? 'ده طلبك انت.' : 'جرّب تاني.'); return; }
   el.pledgeResult.innerHTML = data.contact_phone
-    ? `شكرًا. تواصل مع صاحب الطلب (${esc(data.hospital)}): <a href="${waLink(data.contact_phone, 'السلام عليكم، شفت طلب الدم على قطرة. أقدر أتبرع.')}" target="_blank" rel="noopener">واتساب</a>`
+    ? `شكرًا. تواصل مع صاحب الطلب (${esc(data.hospital)}): <a href="${waLink(data.contact_phone, 'السلام عليكم، شفت طلب الدم على دم مصر. أقدر أتبرع.')}" target="_blank" rel="noopener">واتساب</a>`
     : 'شكرًا. صاحب الطلب هيشوف بياناتك.';
   await loadRequests(); render();
 });

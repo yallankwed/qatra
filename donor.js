@@ -1,4 +1,4 @@
-// قطرة: صفحة المتبرع (المرحلة ٢). بتعتمد على sb و session و toast و GOVS من app.js
+// دم مصر: صفحة المتبرع (المرحلة ٢). بتعتمد على sb و session و toast و GOVS من app.js
 (function () {
   if (typeof sb === 'undefined' || !sb) return;
   var BLOODS = ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'];
