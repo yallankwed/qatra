@@ -893,3 +893,23 @@ body { background: var(--cream) !important; }
 .kpi .k-value, .kpi.amber .k-value, .kpi.green .k-value, .kpi.blue .k-value { color: var(--maroon-deep) !important; }
 .kpi.red .k-value { color: #fff !important; }
 .ptabs { width: max-content; justify-self: start; }
+
+/* redesign fixes pass 2: mobile nav strip */
+@media (max-width: 900px) {
+  .side { flex-wrap: nowrap; overflow: hidden; }
+  .side .nav { flex: 1 1 auto; min-width: 0; }
+  .side .nav-item {
+    flex: none !important;
+    min-width: 0;
+    justify-content: center;
+    padding: 8px 12px !important;
+    font-size: 13px !important;
+    gap: 6px !important;
+    white-space: nowrap;
+  }
+  .side .nav-item svg { display: block !important; width: 16px !important; height: 16px !important; }
+  .side .side-foot { flex: none; margin-inline-start: 4px; }
+  .side .side-links a { display: none !important; }
+  .side .side-links .linkbtn { font-size: 13px; padding: 8px 10px; }
+  .side .side-links .linkbtn svg { width: 16px; height: 16px; }
+}
