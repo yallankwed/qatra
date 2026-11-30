@@ -237,8 +237,22 @@
     if (res.error) return false;
     state.requests = Array.isArray(res.data) ? res.data : [];
     await loadMatches();
+    await loadReports();
     renderRequests(); renderReview(); renderPeek(); renderNavBadges();
     return true;
+  }
+  var REPORT_LABELS = { fake: 'وهمي', wrong_info: 'بيانات غلط', fulfilled: 'اتغطى', spam: 'إزعاج', other: 'تاني' };
+  async function loadReports() {
+    state.reports = {};
+    var res = await sb.rpc('admin_reports');
+    if (res.error) return;
+    (res.data || []).forEach(function (x) { state.reports[x.request_id] = { n: Number(x.reports) || 0, reasons: x.reasons || [] }; });
+  }
+  function reportBadge(r) {
+    var x = (state.reports || {})[r.id];
+    if (!x || !x.n) return '';
+    var why = x.reasons.map(function (k) { return REPORT_LABELS[k] || k; }).join('، ');
+    return '<span class="b red" title="' + esc(why) + '">🚩 ' + num(x.n) + ' بلاغ · ' + esc(why) + '</span>';
   }
   async function loadMatches() {
     try {
@@ -448,7 +462,7 @@
       return '<div class="tbl-row" data-id="' + esc(r.id) + '">' +
         '<div class="cell-status" data-label="الحالة"><div style="display:flex;gap:4px;flex-wrap:wrap">' +
         statusBadge(r) + verifiedBadge(r) + (r.urgent ? '<span class="b red">عاجل</span>' : '') +
-        (r.is_demo ? '<span class="b demo">تجريبي</span>' : '') + '</div></div>' +
+        (r.is_demo ? '<span class="b demo">تجريبي</span>' : '') + reportBadge(r) + '</div></div>' +
         '<div class="cell-name" data-label="المريض"><strong>' + esc(r.patient_name) + '</strong>' +
         '<small>' + ago(r.created_at) + (r.requester_email ? ' · ' + esc(r.requester_email) : '') + '</small></div>' +
         '<div data-label="الفصيلة"><span class="b blood">' + esc(r.blood_type) + '</span></div>' +
