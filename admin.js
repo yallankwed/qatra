@@ -406,19 +406,59 @@
     var maxGov = Math.max(1, Math.max.apply(null, byGov.map(function (r) { return Number(r.open) || 0; }).concat([0])));
     $('chartGov').innerHTML = bars(byGov, 'gov', maxGov);
 
-    var trend = s.trend || [];
-    var total = trend.reduce(function (a, b) { return a + (Number(b.count) || 0); }, 0);
-    $('trendTotal').textContent = num(total) + ' طلب في الفترة';
-    var max = Math.max(1, Math.max.apply(null, trend.map(function (d) { return Number(d.count) || 0; }).concat([0])));
+    renderPeriodChart();
+  }
+
+  /* ---------- period chart (7/30/90 days, client-side from requests) ---------- */
+  var periodDays = 7;
+  function renderPeriodChart() {
+    var counts = {};
+    state.requests.forEach(function (r) {
+      var d = (r.created_at || '').slice(0, 10);
+      if (d) counts[d] = (counts[d] || 0) + 1;
+    });
+    var trend = [];
+    for (var i = periodDays - 1; i >= 0; i--) {
+      var dt = new Date(Date.now() - i * 86400000);
+      var key = dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
+      trend.push({ day: key, count: counts[key] || 0 });
+    }
+    var total = trend.reduce(function (a, b) { return a + b.count; }, 0);
+    var labelDays = { 7: '٧', 30: '٣٠', 90: '٩٠' }[periodDays] || periodDays;
+    $('trendTotal').textContent = num(total) + ' طلب في آخر ' + labelDays + ' يوم';
+    var max = Math.max(1, Math.max.apply(null, trend.map(function (d) { return d.count; }).concat([0])));
+    var every = Math.max(1, Math.ceil(periodDays / 7));
     $('chartTrend').innerHTML = trend.map(function (d, i) {
-      var c = Number(d.count) || 0;
+      var c = d.count;
       var h = c ? Math.max(6, Math.round((c / max) * 100)) : 2;
-      var label = i % 2 === 0 ? fmtDate(d.day + 'T00:00:00') : '';
+      var label = (i % every === 0 || i === trend.length - 1) ? fmtDate(d.day + 'T00:00:00') : '';
       return '<div class="trend-col">' +
         '<div class="trend-bar' + (c ? '' : ' zero') + '" style="height:' + h + '%" data-tip="' + esc(fmtDate(d.day + 'T00:00:00') + ' · ' + c) + '"></div>' +
         '<span class="trend-day">' + esc(label) + '</span></div>';
     }).join('');
   }
+  document.querySelectorAll('#periodTabs .ptab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      periodDays = Number(b.getAttribute('data-days')) || 7;
+      document.querySelectorAll('#periodTabs .ptab').forEach(function (x) {
+        var on = x === b;
+        x.classList.toggle('is-on', on);
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      renderPeriodChart();
+    });
+  });
+
+  /* ---------- topbar quick search: jump to filtered requests ---------- */
+  var topSearch = $('topSearch');
+  if (topSearch) topSearch.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    state.reqFilters.q = topSearch.value.trim();
+    var fs = $('fSearch');
+    if (fs) fs.value = state.reqFilters.q;
+    setView('requests');
+  });
 
   function renderPeek() {
     var rows = state.requests.filter(function (r) { return !r.verified && effStatus(r) === 'open'; }).slice(0, 4);

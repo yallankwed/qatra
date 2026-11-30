@@ -35,7 +35,7 @@
 <div id="app" class="app" hidden>
   <aside class="side">
     <div class="side-top">
-      <div class="brand"><picture><source srcset="logo-h.webp" type="image/webp" /><img class="logo" src="logo-h.png" alt="دم مصر — لوحة الإدارة" /></picture></div>
+      <div class="brand"><span class="logo-chip"><picture><source srcset="logo-h.webp" type="image/webp" /><img class="logo" src="logo-h.png" alt="دم مصر — لوحة الإدارة" /></picture></span><span class="brand-sub">لوحة التحكم</span></div>
     </div>
     <nav class="nav" aria-label="أقسام اللوحة">
       <button class="nav-item is-on" data-view="overview" type="button">
@@ -62,13 +62,9 @@
       </button>
     </nav>
     <div class="side-foot">
-      <div class="me">
-        <span class="avatar" id="meAvatar">ق</span>
-        <div class="me-text"><strong id="meName">—</strong><small id="meMail" dir="ltr">—</small></div>
-      </div>
       <div class="side-links">
-        <a href="/" target="_blank" rel="noopener">الموقع العام</a>
-        <button id="logoutBtn" class="linkbtn" type="button">خروج</button>
+        <a href="/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg> الموقع العام</a>
+        <button id="logoutBtn" class="linkbtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg> خروج</button>
       </div>
     </div>
   </aside>
@@ -79,11 +75,19 @@
         <h1 id="pageTitle">نظرة عامة</h1>
         <p id="pageSub" class="muted">…</p>
       </div>
+      <div class="bar-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="topSearch" type="search" placeholder="دوّر في الطلبات…" aria-label="بحث سريع في الطلبات" />
+      </div>
       <div class="bar-actions">
-        <button id="refreshBtn" class="btn ghost small" type="button">
+        <button id="refreshBtn" class="btn ghost small" type="button" title="تحديث">
           <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M20 12a8 8 0 11-2.6-5.9"/><path d="M20 4v4h-4"/></svg>
           تحديث
         </button>
+        <div class="me chip">
+          <span class="avatar" id="meAvatar">ق</span>
+          <div class="me-text"><strong id="meName">—</strong><small id="meMail" dir="ltr">—</small></div>
+        </div>
       </div>
     </header>
 
@@ -94,6 +98,11 @@
 
     <!-- overview -->
     <section id="view-overview" class="view">
+      <div class="ptabs" id="periodTabs" role="tablist" aria-label="فترة الرسم البياني">
+        <button class="ptab is-on" data-days="7" type="button" role="tab" aria-selected="true">٧ أيام</button>
+        <button class="ptab" data-days="30" type="button" role="tab" aria-selected="false">٣٠ يوم</button>
+        <button class="ptab" data-days="90" type="button" role="tab" aria-selected="false">٩٠ يوم</button>
+      </div>
       <div class="kpis" id="kpis"></div>
       <div class="panels">
         <section class="panel">
@@ -105,7 +114,7 @@
           <div id="chartGov" class="bars"></div>
         </section>
         <section class="panel wide">
-          <div class="panel-head"><h2>آخر ١٤ يوم</h2><span class="muted small" id="trendTotal">—</span></div>
+          <div class="panel-head"><h2>الطلبات الجديدة</h2><span class="muted small" id="trendTotal">—</span></div>
           <div id="chartTrend" class="trend"></div>
         </section>
         <section class="panel wide">
