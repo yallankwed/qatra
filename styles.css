@@ -519,3 +519,8 @@ select:focus, input:focus {
 .foot-contact .social a:hover { background: var(--red-soft); border-color: rgba(179,38,30,.35); transform: translateY(-2px); }
 .foot-contact .social svg { width: 18px; height: 18px; fill: currentColor; }
 .hero-stats[hidden] { display: none; }
+
+/* footer contact CTA */
+.foot-contact .foot-cta { display: inline-flex; align-items: center; gap: 8px; background: var(--paper); border: 1px solid var(--red); border-radius: 12px; color: var(--red); font-size: 14px; font-weight: 600; padding: 10px 18px; text-decoration: none; transition: background .15s, transform .15s; }
+.foot-contact .foot-cta:hover { background: var(--red-soft); transform: translateY(-1px); }
+.foot-contact .foot-cta svg { width: 16px; height: 16px; fill: currentColor; }
