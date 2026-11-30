@@ -302,7 +302,7 @@
   window.addEventListener('hashchange', function () { sync(); openFromHash(); });
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['open'], subtree: true });
   sync();
-  openFromHash();
+  window.addEventListener('DOMContentLoaded', openFromHash); // deferred scripts (app.js) attach their handlers before this fires
 })();
 </script>
 </body>
