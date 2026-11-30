@@ -116,7 +116,10 @@ function render() {
       </div>
       <div class="card-foot">
         <span class="pledges">${r.pledges ? `${r.pledges} متبرع جاهز` : ''}</span>
-        <button class="btn primary small" data-pledge="${esc(r.id)}" type="button">أقدر أتبرع</button>
+        <span class="card-acts">
+          ${r.is_demo ? '' : `<button class="btn-report" data-report="${esc(r.id)}" type="button" title="بلّغ عن الطلب">🚩 بلّغ</button>`}
+          <button class="btn primary small" data-pledge="${esc(r.id)}" type="button">أقدر أتبرع</button>
+        </span>
       </div>
     </article>
   `).join('');
@@ -220,8 +223,57 @@ document.addEventListener('click', async (e) => {
     await loadRequests(); render(); renderMine();
   } else if (t.dataset.pledge) {
     openPledge(t.dataset.pledge);
+  } else if (t.dataset.report) {
+    openReport(t.dataset.report);
   }
 });
+
+// ---------- report ----------
+const REPORT_REASONS = [
+  ['fake', 'الطلب وهمي أو مش حقيقي'],
+  ['wrong_info', 'بيانات غلط (مستشفى / فصيلة / مكان)'],
+  ['fulfilled', 'الحالة اتغطت خلاص'],
+  ['spam', 'إعلان أو إزعاج'],
+  ['other', 'سبب تاني'],
+];
+let reportId = null;
+function ensureReportDlg() {
+  let d = $('reportDlg');
+  if (d) return d;
+  d = document.createElement('dialog');
+  d.id = 'reportDlg';
+  d.className = 'sheet';
+  d.innerHTML = `<form method="dialog" id="reportForm">
+    <h2>بلّغ عن الطلب</h2>
+    <p class="hint">البلاغ بيوصل للإدارة بس، وصاحب الطلب مش هيشوف اسمك.</p>
+    <div class="reasons">${REPORT_REASONS.map(([v, l], i) => `<label class="reason"><input type="radio" name="reason" value="${v}" ${i === 0 ? 'checked' : ''} /><span>${l}</span></label>`).join('')}</div>
+    <div class="actions"><button class="btn primary" type="submit">إرسال البلاغ</button><button class="btn ghost" type="button" id="closeReport">إلغاء</button></div>
+    <div id="reportResult" class="result" hidden></div>
+  </form>`;
+  document.body.appendChild(d);
+  $('closeReport').addEventListener('click', () => d.close());
+  $('reportForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const reason = new FormData($('reportForm')).get('reason');
+    const out = $('reportResult');
+    const { error } = await sb.rpc('report_request', { p_request: reportId, p_reason: String(reason) });
+    out.hidden = false;
+    if (error) { out.textContent = error.message.includes('own') ? 'ده طلبك انت.' : 'مقدرناش نبعت البلاغ، جرّب تاني.'; return; }
+    out.textContent = 'شكرًا، البلاغ وصل للإدارة وهنراجع الطلب.';
+    setTimeout(() => d.close(), 1600);
+  });
+  return d;
+}
+function openReport(id) {
+  const r = requests.find((x) => x.id === id);
+  if (!online) return toast('ده وضع تجريبي. البلاغات بتشتغل لما السيرفر يتصل.');
+  if (!session) { toast('سجّل دخول الأول عشان تبلّغ'); el.authDlg.showModal(); return; }
+  if (r && r.is_demo) return toast('ده طلب تجريبي.');
+  reportId = id;
+  const d = ensureReportDlg();
+  $('reportResult').hidden = true;
+  d.showModal();
+}
 
 // ---------- pledge ----------
 let pledgeId = null;
