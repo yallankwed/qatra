@@ -47,8 +47,9 @@ svg { display: block; }
 .brand strong { display: block; font-size: 19px; line-height: 1.15; }
 .brand small { display: block; color: var(--ink-2); font-size: 11.5px; }
 .brand.big strong { font-size: 22px; }
-.brand img.logo { width: 32px; height: 32px; object-fit: contain; flex: none; }
-.brand.big img.logo { width: 44px; height: 44px; }
+.brand img.logo { height: 40px; width: auto; flex: none; }
+.brand.big { justify-content: center; }
+.brand.big img.logo { height: 130px; width: auto; }
 
 /* ---------- gate ---------- */
 .gate { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
