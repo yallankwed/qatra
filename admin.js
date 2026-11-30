@@ -21,6 +21,9 @@
     matches: {},
     people: [],
     loadedPeople: false,
+    feedback: [],
+    loadedFeedback: false,
+    fbFilter: 'no',
     busy: false,
     reqFilters: { status: '', blood: '', gov: '', verified: '', q: '', urgent: '', pledged: '' },
     peopleFilters: { q: '', role: '' }
@@ -237,6 +240,7 @@
     $('pageSub').textContent = 'بيحمّل…';
     var r = await Promise.all([loadStats(), loadRequests()]);
     if (state.view === 'people' || state.loadedPeople) await loadPeople();
+    if (state.view === 'feedback' || state.loadedFeedback) await loadFeedback();
     if (r[0] === false || r[1] === false) {
       $('banner').hidden = false;
       $('bannerText').textContent = 'مش قادرين نجيب البيانات من السيرفر.';
@@ -297,7 +301,7 @@
   }
 
   /* ---------- nav ---------- */
-  var TITLES = { overview: 'نظرة عامة', requests: 'الطلبات', review: 'المراجعة', people: 'الأشخاص', social: 'السوشيال', account: 'حسابي' };
+  var TITLES = { overview: 'نظرة عامة', requests: 'الطلبات', review: 'المراجعة', people: 'الأشخاص', social: 'السوشيال', feedback: 'الاقتراحات', account: 'حسابي' };
   function buildAdminQuery() {
     var p = new URLSearchParams();
     var v = state.view;
@@ -346,7 +350,7 @@
     document.querySelectorAll('.nav-item').forEach(function (b) {
       b.classList.toggle('is-on', b.getAttribute('data-view') === v);
     });
-    ['overview', 'requests', 'review', 'people', 'social', 'account'].forEach(function (k) {
+    ['overview', 'requests', 'review', 'people', 'social', 'feedback', 'account'].forEach(function (k) {
       $('view-' + k).hidden = k !== v;
     });
     $('pageTitle').textContent = TITLES[v];
@@ -355,6 +359,7 @@
       loadPeople();
     }
     if (v === 'social' && !state.loadedSocial) loadSocial();
+    if (v === 'feedback' && !state.loadedFeedback) { $('fbBody').innerHTML = skeletonRows(3); loadFeedback(); }
     if (v === 'account') loadAccount();
     writeAdminQuery(urlMode === 'push' ? 'push' : 'replace');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -740,6 +745,69 @@
         '</div></article>';
     }).join('');
   }
+
+  /* ---------- feedback ---------- */
+  async function loadFeedback() {
+    var res = await sb.rpc('admin_feedback', {});
+    if (res.error) { $('fbBody').innerHTML = emptyBlock('مشكلة في التحميل', 'مقدرناش نجيب الاقتراحات: ' + esc(res.error.message || '')); return false; }
+    state.feedback = res.data || [];
+    state.loadedFeedback = true;
+    renderFeedback();
+    return true;
+  }
+  function updateFeedbackBadge() {
+    var open = state.feedback.filter(function (x) { return !x.handled; }).length;
+    $('navFeedback').hidden = open === 0;
+    $('navFeedback').textContent = open;
+  }
+  function renderFeedback() {
+    updateFeedbackBadge();
+    var rows = state.feedback.filter(function (x) {
+      if (state.fbFilter === 'no') return !x.handled;
+      if (state.fbFilter === 'yes') return x.handled;
+      return true;
+    });
+    $('fbCount').textContent = rows.length
+      ? rows.length + ' رسالة.'
+      : 'مفيش رسايل في القايمة دي.';
+    if (!rows.length) {
+      $('fbBody').innerHTML = emptyBlock('مفيش اقتراحات هنا', 'أي اقتراح أو مشكلة بتتبعت من صفحة الموقع بتظهر هنا.');
+      return;
+    }
+    $('fbBody').innerHTML = rows.map(function (x) {
+      return '<article class="q-card" data-id="' + esc(x.id) + '">' +
+        '<div class="q-top">' +
+        (x.handled ? '<span class="b green">اتراجعت</span>' : '<span class="b red">جديدة</span>') +
+        '<div class="grow"><strong>' + esc(x.name || 'مجهول') + '</strong>' +
+        (x.contact ? ' · <span class="cell-phone" style="display:inline">' + esc(x.contact) + '</span>' : '') + '</div>' +
+        '<span class="muted small">' + ago(x.created_at) + '</span></div>' +
+        '<p class="q-note">' + esc(x.message) + '</p>' +
+        '<div class="q-actions">' +
+        (canMod()
+          ? (x.handled
+            ? '<button class="btn small" data-fbmark="' + esc(x.id) + '" data-fbvalue="0">إرجاعها كجديدة</button>'
+            : '<button class="btn small primary" data-fbmark="' + esc(x.id) + '" data-fbvalue="1">اتراجعت ✓</button>')
+          : '') +
+        '</div></article>';
+    }).join('');
+  }
+  $('fbFilter').addEventListener('change', function () {
+    state.fbFilter = $('fbFilter').value;
+    renderFeedback();
+  });
+  $('fbBody').addEventListener('click', async function (e) {
+    var t = e.target.closest('[data-fbmark]');
+    if (!t || state.busy) return;
+    state.busy = true;
+    t.disabled = true;
+    var res = await sb.rpc('admin_mark_feedback', { p_id: t.getAttribute('data-fbmark'), p_handled: t.getAttribute('data-fbvalue') === '1' });
+    state.busy = false;
+    if (res.error) { t.disabled = false; toast('مقدرناش نحدّث الحالة: ' + (res.error.message || ''), 'err'); return; }
+    var row = state.feedback.find(function (x) { return x.id === t.getAttribute('data-fbmark'); });
+    if (row) row.handled = t.getAttribute('data-fbvalue') === '1';
+    toast('اتحدّثت', 'ok');
+    renderFeedback();
+  });
 
   /* ---------- people ---------- */
   function filteredPeople() {
