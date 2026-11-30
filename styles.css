@@ -382,7 +382,7 @@ select:focus, input:focus {
   padding-bottom: 40px !important;
   align-items: start;
 }
-.foot-logo { display: inline-block; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 10px 16px; }
+.foot-logo { display: inline-block; }
 .foot-logo .logo { width: 150px; height: auto; display: block; }
 .foot-tag { margin: 18px 0 0; font-size: 14px; line-height: 1.8; color: var(--ink-2); max-width: 30ch; }
 .foot-brand .social { display: flex; gap: 12px; margin-top: 22px; }
