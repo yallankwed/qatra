@@ -558,3 +558,20 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   -webkit-box-shadow: 0 0 0 1000px #fff inset; box-shadow: 0 0 0 1000px #fff inset;
   border: 1px solid var(--line); transition: background-color 9999s ease 0s;
 }
+
+/* ---------- social links ---------- */
+.social-form { display: grid; gap: 28px; }
+.social-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 28px; }
+.social-row .field { flex: 1 1 280px; }
+.social-name { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14.5px; min-width: 140px; padding-bottom: 9px; }
+.social-ic { width: 34px; height: 34px; border-radius: 50%; background: var(--red-soft); color: var(--red); display: grid; place-items: center; flex: none; }
+.social-ic svg { width: 17px; height: 17px; fill: currentColor; }
+.social-actions { margin-top: 28px; }
+.sw { display: flex; align-items: center; gap: 10px; cursor: pointer; padding-bottom: 9px; position: relative; }
+.sw input { position: absolute; opacity: 0; pointer-events: none; }
+.sw-track { width: 40px; height: 22px; border-radius: 22px; background: var(--line); position: relative; transition: background .2s; flex: none; }
+.sw-track::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.sw input:checked + .sw-track { background: var(--green); }
+.sw input:checked + .sw-track::after { transform: translateX(-18px); }
+.sw input:focus-visible + .sw-track { outline: 2px solid var(--red); outline-offset: 2px; }
+.sw-label { font-size: 13px; color: var(--ink-2); }

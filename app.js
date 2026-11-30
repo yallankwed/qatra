@@ -345,3 +345,26 @@ el.form.addEventListener('submit', async (e) => {
   render();
   renderAuth();
 })();
+
+/* ---------- لينكات السوشيال في الفوتر ---------- */
+async function loadSocialLinks() {
+  const box = document.getElementById('socialLinks');
+  if (!box || !sb || !window.SOCIAL_META) return;
+  try {
+    const res = await sb.from('social_links').select('platform,url');
+    (res.data || []).forEach((r) => {
+      const meta = window.SOCIAL_META[r.platform];
+      if (!meta || !r.url) return;
+      const a = document.createElement('a');
+      a.href = r.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.title = meta.label;
+      a.setAttribute('aria-label', meta.label);
+      a.innerHTML = meta.svg;
+      box.appendChild(a);
+    });
+    box.hidden = !box.children.length;
+  } catch (e) { /* لو الشبكة وقعت، الفوتر يفضل من غير أيقونات */ }
+}
+loadSocialLinks();

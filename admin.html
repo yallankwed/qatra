@@ -56,6 +56,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"/><path d="M16 5.5a3 3 0 010 5.8M17.5 20c-.2-2-.9-3.6-2-4.6 2.6-.4 4.7 1.3 5.2 4.6"/></svg>
         <span>الأشخاص</span>
       </button>
+      <button class="nav-item" data-view="social" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="17.5" cy="5.5" r="2.4"/><circle cx="17.5" cy="18.5" r="2.4"/><path d="M8.2 10.9l7.1-4M8.2 13.1l7.1 4"/></svg>
+        <span>السوشيال</span>
+      </button>
     </nav>
     <div class="side-foot">
       <div class="me">
@@ -151,6 +155,17 @@
       <div id="reviewBody" class="queue"></div>
     </section>
 
+    <!-- social links -->
+    <section id="view-social" class="view" hidden>
+      <p class="result-line">لينكات السوشيال اللي بتظهر في فوتر الموقع. الأيقونة بتظهر بس لو اللينك متكتب والمفتاح شغّال.</p>
+      <section class="panel wide">
+        <div id="socialBody" class="social-form"></div>
+        <div class="social-actions">
+          <button class="btn primary" id="saveSocial" type="button">حفظ اللينكات</button>
+        </div>
+      </section>
+    </section>
+
     <!-- people -->
     <section id="view-people" class="view" hidden>
       <div class="filters">
@@ -202,6 +217,7 @@
 
 <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
+<script src="social.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

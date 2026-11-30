@@ -345,3 +345,14 @@ select:focus, input:focus {
 
 .reason input[type=radio] { width: 18px; height: 18px; min-width: 18px; flex: none; padding: 0; margin: 0; box-shadow: none; }
 .reason span { flex: 1; font-size: 14px; color: var(--ink); }
+
+/* ---------- footer social ---------- */
+.foot .social { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: center; margin: 0 0 16px; }
+.foot .social a {
+  width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--paper); border: 1px solid var(--line); color: var(--red);
+  transition: transform .15s, box-shadow .15s, color .15s;
+}
+.foot .social a:hover { color: var(--red-dark); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(179, 38, 30, .18); }
+.foot .social svg { width: 20px; height: 20px; fill: currentColor; }
