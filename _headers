@@ -5,3 +5,5 @@
   X-Robots-Tag: noindex, nofollow
 /og.png
   Cache-Control: public, max-age=604800
+/dl/*
+  X-Robots-Tag: noindex, nofollow
