@@ -777,7 +777,8 @@
         esc(ROLE[p.role] || p.role || '—') + '</span></div>' +
         '<div data-label="الجوال"><span class="cell-phone">' + esc(p.phone || '—') + '</span></div>' +
         '<div data-label="المحافظة">' + esc(p.gov || '—') + '</div>' +
-        '<div data-label="الفصيلة">' + (p.blood_type ? '<span class="b blood">' + esc(p.blood_type) + '</span>' : '<span class="muted">—</span>') + '</div>' +
+        '<div data-label="الفصيلة">' + (p.blood_type ? '<span class="b blood">' + esc(p.blood_type) + '</span>' +
+          ' <button class="b ' + (p.available !== false ? 'green' : 'outline') + '" data-avail="' + esc(p.user_id) + ':' + (p.available !== false ? '0' : '1') + '" title="تغيير حالة الاتاحة" style="cursor:pointer">' + (p.available !== false ? 'متاح' : 'مش متاح') + '</button>' : '<span class="muted">—</span>') + '</div>' +
         '<div data-label="طلبات">' + num(p.requests) + '</div>' +
         '<div data-label="تعهدات">' + num(p.pledges) + '</div>' +
         '<div class="cell-date" data-label="انضم">' + fmtDate(p.created_at) + '</div>' +
@@ -800,11 +801,20 @@
     if (t.dataset.verify) { e.preventDefault(); doVerify(t.dataset.verify); }
     else if (t.dataset.edit) { e.preventDefault(); openEditReq(t.dataset.edit); }
     else if (t.dataset.donor) { e.preventDefault(); openDonorEdit(t.dataset.donor); }
+    else if (t.dataset.avail) { e.preventDefault(); var av = t.dataset.avail.split(':'); doAvail(av[0], av[1] === '1'); }
     else if (t.dataset.pledges) { e.preventDefault(); openPledges(t.dataset.pledges); }
     else if (t.dataset.queue) { e.preventDefault(); doQueue(t.dataset.queue); }
     else if (t.dataset.more) { e.preventDefault(); openActions(t.dataset.more); }
     else if (t.dataset.status) { e.preventDefault(); doStatus(t.dataset.id, t.dataset.status); }
   });
+
+  async function doAvail(id, next) {
+    var res = await sb.rpc('admin_set_donor_availability', { p_user: id, p_available: next });
+    if (res.error) { toast('مقدرناش نغيّر حالة الاتاحة', 'err'); return; }
+    state.people.forEach(function (p) { if (p.user_id === id) p.available = next; });
+    renderPeople();
+    toast(next ? 'المتبرع بقى متاح' : 'المتبرع بقى غير متاح', 'ok');
+  }
 
   function findReq(id) {
     return state.requests.filter(function (r) { return r.id === id; })[0];
@@ -1037,7 +1047,8 @@
     f.blood_type.value = p.blood_type || '';
     f.last_donation.value = p.last_donation || '';
     f.available.checked = p.available !== false;
-    $('donorSub').textContent = p.email || '';
+    f.dataset.anon = p.email ? '' : '1';
+    $('donorSub').textContent = p.email || 'متبرع بدون حساب';
     $('donorDlg').showModal();
   }
   $('donorClose').addEventListener('click', function () { $('donorDlg').close(); });
@@ -1046,7 +1057,19 @@
     var f = e.target;
     var btn = f.querySelector('button[type=submit]');
     btn.disabled = true; btn.textContent = 'بيحفظ…';
-    var res = await sb.rpc('admin_update_donor', {
+    var anon = f.dataset.anon === '1';
+    var res = anon
+      ? await sb.rpc('admin_update_donor_anon', {
+      p_id: f.user_id.value,
+      p_full_name: f.full_name.value,
+      p_phone: f.phone.value || '',
+      p_gov: f.gov.value,
+      p_city: f.city.value,
+      p_blood_type: f.blood_type.value,
+      p_available: f.available.checked,
+      p_last_donation: f.last_donation.value || null
+    })
+      : await sb.rpc('admin_update_donor', {
       p_user_id: f.user_id.value,
       p_full_name: f.full_name.value,
       p_phone: f.phone.value,

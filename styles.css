@@ -468,3 +468,12 @@ select:focus, input:focus {
   .foot-brand, .foot-contact { grid-column: 1 / -1; }
   .foot-base-in { justify-content: center; text-align: center; }
 }
+
+/* homepage counters */
+.hero-stats { display: flex; gap: 28px; margin-top: 14px; }
+.hstat { display: grid; gap: 2px; }
+.hstat b { font-size: 24px; color: var(--red, #8f1d22); line-height: 1.1; }
+.hstat span { font-size: 13px; color: var(--ink-2, #5b5148); }
+
+/* donor personal link box */
+.linkbox { background: #faf5ec; border: 1px solid #e6dcc8; border-radius: 10px; padding: 10px 12px; word-break: break-all; font-size: 13px; text-align: left; }

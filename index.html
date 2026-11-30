@@ -94,6 +94,11 @@
     <div class="hero-text">
       <h1>محتاج دم؟ شوف مين محتاج في محافظتك.</h1>
       <p>كل طلب مكتوب فيه الفصيلة والمستشفى والمحافظة، وجنبه الفصائل اللي تنفع للتبرع. لما تدوس «أقدر أتبرع» بيظهرلك رقم صاحب الطلب. الأرقام مش بتظهر لأي حد تاني.</p>
+      <div class="hero-stats" id="heroStats" hidden>
+        <div class="hstat"><b id="stDonors">0</b><span>متبرع مسجل</span></div>
+        <div class="hstat"><b id="stAvail">0</b><span>متاح دلوقتي</span></div>
+        <div class="hstat"><b id="stGovs">0</b><span>محافظة مغطاة</span></div>
+      </div>
     </div>
   </section>
 
@@ -123,6 +128,10 @@
     <label>
       <span>المحافظة</span>
       <select id="fGov"><option value="">كل المحافظات</option></select>
+    </label>
+    <label>
+      <span>المدينة / المنطقة</span>
+      <select id="fCity" disabled><option value="">كل المدن</option></select>
     </label>
     <label class="search">
       <span>دور على مستشفى</span>
@@ -215,12 +224,12 @@
 <dialog id="pledgeDlg" class="sheet">
   <form method="dialog" id="pledgeForm">
     <h2>أقدر أتبرع</h2>
-    <p class="hint" id="pledgeHint">اكتب اسمك ورقمك. صاحب الطلب هيشوفهم، وانت هتشوف رقمه.</p>
+    <p class="hint" id="pledgeHint">اكتب اسمك ورقمك. بالضغط على «أقدر أتبرع» أنت بتوافق إن رقمك يظهر لصاحب الطلب ده.</p>
     <div class="grid2">
       <label><span>الاسم</span><input name="name" required /></label>
       <label><span>رقم الموبايل</span><input name="phone" required inputmode="tel" placeholder="01xxxxxxxxx" /></label>
     </div>
-    <div class="actions"><button class="btn primary" type="submit">تأكيد</button><button class="btn ghost" type="button" id="closePledge">إلغاء</button></div>
+    <div class="actions"><button class="btn primary" type="submit">أقدر أتبرع</button><button class="btn ghost" type="button" id="closePledge">إلغاء</button></div>
     <div id="pledgeResult" class="result" hidden></div>
   </form>
 </dialog>
@@ -247,6 +256,7 @@
 <script src="hero.js" defer></script>
 <script src="social.js" defer></script>
 <script src="app.js" defer></script>
+<script src="cities.js" defer></script>
 <script src="donor.js" defer></script>
 <script>
 /* Per-section titles: one indexable page, but each view gets its own title/description
@@ -264,7 +274,9 @@
   var DLGS = {
     form: { t: 'اطلب دم — انشر طلبك في دقيقة | دم مصر', d: 'انشر طلب دم بالفصيلة والمستشفى والمحافظة، وأقرب متبرعين مناسبين هيشوفوه. رقمك مش بيظهر غير للي يتعهد بالتبرع.' },
     authDlg: { t: 'تسجيل الدخول | دم مصر', d: 'ادخل حسابك على دم مصر بالإيميل والباسورد أو بلينك دخول على إيميلك.' },
-    pledgeDlg: { t: 'أقدر أتبرع — سجّل تعهدك وانقذ حياة | دم مصر', d: 'تعهد بالتبرع لحالة محتاجة فصيلتك: سجّل اسمك ورقمك، وصاحب الطلب هيقدر يتواصل معاك مباشرة.' }
+    pledgeDlg: { t: 'أقدر أتبرع — سجّل تعهدك وانقذ حياة | دم مصر', d: 'تعهد بالتبرع لحالة محتاجة فصيلتك: سجّل اسمك ورقمك، وصاحب الطلب هيقدر يتواصل معاك مباشرة.' },
+    donorDlg: { t: 'سجّل كمتبرع — انضم لقايمة المنقذين | دم مصر', d: 'تسجيل متبرع جديد بدون حساب: الاسم والفصيلة والمحافظة والمدينة، ورقمك مش بيظهر لأي حد من غير موافقتك.' },
+    donorMeDlg: { t: 'صفحتي كمتبرع | دم مصر', d: 'إدارة بياناتك كمتبرع: حالة الاتاحة، المدينة، وسحب موافقة ظهور الرقم في أي وقت.' }
   };
   function meta(name, attr) {
     return document.querySelector('meta[name="' + name + '"]') || document.querySelector('meta[property="' + attr + '"]');

@@ -54,7 +54,7 @@ async function loadRequests() {
 
 const $ = (id) => document.getElementById(id);
 const el = {
-  list: $('list'), empty: $('empty'), count: $('count'), fBlood: $('fBlood'), fGov: $('fGov'), fSearch: $('fSearch'),
+  list: $('list'), empty: $('empty'), count: $('count'), fBlood: $('fBlood'), fGov: $('fGov'), fCity: $('fCity'), fSearch: $('fSearch'),
   dialog: $('form'), form: $('requestForm'), toast: $('toast'),
   authBtn: $('authBtn'), authDlg: $('authDlg'), authForm: $('authForm'),
   pledgeDlg: $('pledgeDlg'), pledgeForm: $('pledgeForm'), pledgeResult: $('pledgeResult'),
@@ -62,6 +62,13 @@ const el = {
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function fillCities() {
+  const g = el.fGov.value;
+  const list = (typeof CITIES !== 'undefined' && CITIES[g]) || [];
+  el.fCity.innerHTML = '<option value="">كل المدن</option>' + list.map((v) => `<option>${v}</option>`).join('');
+  el.fCity.disabled = !g;
 }
 
 function fillGovs() {
@@ -93,10 +100,11 @@ function unitsLabel(u) {
 function render() {
   const b = el.fBlood.value;
   const g = el.fGov.value;
+  const c = el.fCity ? el.fCity.value : '';
   const q = el.fSearch.value.trim();
 
   const rows = requests
-    .filter((r) => (!b || r.blood_type === b) && (!g || r.gov === g) && (!q || (r.hospital + ' ' + r.gov + ' ' + (r.note || '')).includes(q)))
+    .filter((r) => (!b || r.blood_type === b) && (!g || r.gov === g) && (!c || (r.hospital + ' ' + (r.note || '')).includes(c)) && (!q || (r.hospital + ' ' + r.gov + ' ' + (r.note || '')).includes(q)))
     .sort((x, y) => (y.urgent - x.urgent) || (y.ts - x.ts));
 
   const urgent = requests.filter((r) => r.urgent).length;
@@ -312,7 +320,8 @@ el.pledgeForm.addEventListener('submit', async (e) => {
 
 // ---------- new request ----------
 el.fBlood.addEventListener('change', render);
-el.fGov.addEventListener('change', render);
+el.fGov.addEventListener('change', () => { fillCities(); render(); });
+el.fCity.addEventListener('change', render);
 el.fSearch.addEventListener('input', render);
 
 $('openForm').addEventListener('click', () => {
@@ -347,6 +356,18 @@ el.form.addEventListener('submit', async (e) => {
 
 (async function init() {
   fillGovs();
+
+async function loadStats() {
+  const box = $('heroStats');
+  if (!box) return;
+  const res = await sb.rpc('public_stats');
+  if (res.error || !res.data) return;
+  $('stDonors').textContent = res.data.donors;
+  $('stAvail').textContent = res.data.available;
+  $('stGovs').textContent = res.data.govs;
+  box.hidden = false;
+}
+loadStats();
   if (sb) {
     try { ({ data: { session } } = await sb.auth.getSession()); } catch (e) {}
     sb.auth.onAuthStateChange((_ev, s) => { session = s; renderAuth(); });
