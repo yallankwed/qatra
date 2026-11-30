@@ -121,7 +121,7 @@ button.me:hover { border-color: var(--red); box-shadow: 0 0 0 3px rgba(183, 28, 
 .side-links { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; font-size: 12.5px; }
 
 /* my account */
-.acct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px; align-items: start; }
+.acct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; align-items: start; }
 .acct-form { display: grid; gap: 14px; }
 .acct-note { margin: 0 0 14px; }
 .acct-actions { margin-top: 6px; }
