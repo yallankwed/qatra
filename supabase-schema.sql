@@ -120,3 +120,45 @@ $$;
 
 revoke execute on function public.pledge_request(uuid,text,text), public.my_request_responses(uuid), public.my_requests(), public.close_request(uuid) from public, anon;
 grant execute on function public.pledge_request(uuid,text,text), public.my_request_responses(uuid), public.my_requests(), public.close_request(uuid) to authenticated;
+
+-- social links shown in the site footer (managed from the admin panel)
+create table public.social_links (
+  platform text primary key,
+  url text not null default '',
+  enabled boolean not null default false,
+  sort int not null default 0
+);
+alter table public.social_links enable row level security;
+create policy social_public_read on public.social_links for select to anon, authenticated using (enabled = true and url <> '');
+create policy social_admin_read on public.social_links for select to authenticated using ((select public.is_admin()));
+grant select on public.social_links to anon, authenticated;
+
+create or replace function public.admin_social_links()
+returns table (platform text, url text, enabled boolean)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  return query select s.platform, s.url, s.enabled from public.social_links s order by s.sort, s.platform;
+end $$;
+
+create or replace function public.admin_save_social_link(p_platform text, p_url text, p_enabled boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  if p_platform not in ('facebook','instagram','tiktok','youtube','x','whatsapp','telegram') then raise exception 'bad platform'; end if;
+  if p_enabled and coalesce(trim(p_url), '') !~ '^https?://' then raise exception 'bad url'; end if;
+  insert into public.social_links (platform, url, enabled) values (p_platform, left(coalesce(trim(p_url), ''), 300), p_enabled)
+  on conflict (platform) do update set url = excluded.url, enabled = excluded.enabled;
+end $$;
+
+revoke execute on function public.admin_social_links(), public.admin_save_social_link(text, text, boolean) from public, anon;
+grant execute on function public.admin_social_links(), public.admin_save_social_link(text, text, boolean) to authenticated;
+
+insert into public.social_links (platform, url, enabled, sort) values
+  ('facebook', 'https://www.facebook.com/dammasreg', true, 1),
+  ('instagram', '', false, 2),
+  ('tiktok', '', false, 3),
+  ('youtube', '', false, 4),
+  ('x', '', false, 5),
+  ('whatsapp', '', false, 6),
+  ('telegram', '', false, 7);

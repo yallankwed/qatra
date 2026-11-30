@@ -277,13 +277,13 @@
   }
 
   /* ---------- nav ---------- */
-  var TITLES = { overview: 'نظرة عامة', requests: 'الطلبات', review: 'المراجعة', people: 'الأشخاص' };
+  var TITLES = { overview: 'نظرة عامة', requests: 'الطلبات', review: 'المراجعة', people: 'الأشخاص', social: 'السوشيال' };
   function setView(v) {
     state.view = v;
     document.querySelectorAll('.nav-item').forEach(function (b) {
       b.classList.toggle('is-on', b.getAttribute('data-view') === v);
     });
-    ['overview', 'requests', 'review', 'people'].forEach(function (k) {
+    ['overview', 'requests', 'review', 'people', 'social'].forEach(function (k) {
       $('view-' + k).hidden = k !== v;
     });
     $('pageTitle').textContent = TITLES[v];
@@ -291,6 +291,7 @@
       $('peopleBody').innerHTML = skeletonRows(3);
       loadPeople();
     }
+    if (v === 'social' && !state.loadedSocial) loadSocial();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   document.querySelectorAll('.nav-item').forEach(function (b) {
@@ -311,6 +312,57 @@
     nr.textContent = num(open); nr.hidden = !open;
     nv.textContent = num(rev); nv.hidden = !rev;
   }
+
+
+  /* ---------- social links ---------- */
+  var SOCIAL_PLATFORMS = [
+    { key: 'facebook', label: 'فيسبوك' },
+    { key: 'instagram', label: 'إنستجرام' },
+    { key: 'tiktok', label: 'تيك توك' },
+    { key: 'youtube', label: 'يوتيوب' },
+    { key: 'x', label: 'إكس (تويتر)' },
+    { key: 'whatsapp', label: 'واتساب' },
+    { key: 'telegram', label: 'تليجرام' },
+  ];
+  async function loadSocial() {
+    var body = $('socialBody');
+    body.innerHTML = skeletonRows(3);
+    var res = await sb.rpc('admin_social_links');
+    if (res.error) { body.innerHTML = ''; toast('مقدرناش نجيب اللينكات', 'err'); return false; }
+    var byKey = {};
+    (res.data || []).forEach(function (r) { byKey[r.platform] = r; });
+    body.innerHTML = SOCIAL_PLATFORMS.map(function (p) {
+      var r = byKey[p.key] || {};
+      return '<div class="social-row">' +
+        '<div class="social-name"><span class="social-ic" data-p="' + p.key + '"></span><span>' + p.label + '</span></div>' +
+        '<label class="field grow"><span>اللينك</span><input type="text" dir="ltr" id="soc-' + p.key + '" value="' + esc(r.url || '') + '" placeholder="https://" /></label>' +
+        '<label class="sw"><input type="checkbox" id="soc-on-' + p.key + '"' + (r.enabled ? ' checked' : '') + ' /><span class="sw-track"></span><span class="sw-label">ظاهر في الموقع</span></label>' +
+        '</div>';
+    }).join('');
+    SOCIAL_PLATFORMS.forEach(function (p) {
+      var ic = body.querySelector('.social-ic[data-p="' + p.key + '"]');
+      if (ic && window.SOCIAL_META && window.SOCIAL_META[p.key]) ic.innerHTML = window.SOCIAL_META[p.key].svg;
+    });
+    state.loadedSocial = true;
+    return true;
+  }
+  $('saveSocial').addEventListener('click', async function () {
+    var btn = this;
+    btn.disabled = true;
+    var failed = 0;
+    for (var i = 0; i < SOCIAL_PLATFORMS.length; i++) {
+      var p = SOCIAL_PLATFORMS[i];
+      var res = await sb.rpc('admin_save_social_link', {
+        p_platform: p.key,
+        p_url: $('soc-' + p.key).value.trim(),
+        p_enabled: $('soc-on-' + p.key).checked,
+      });
+      if (res.error) failed++;
+    }
+    btn.disabled = false;
+    if (failed) toast('في لينكات ماتحفظتش — اتأكد إن اللينك مكتوب صح ويبدأ بـ https', 'err');
+    else toast('اللينكات اتحفظت وشغالة على الموقع', 'ok');
+  });
 
   /* ---------- overview ---------- */
   function renderKpis() {
